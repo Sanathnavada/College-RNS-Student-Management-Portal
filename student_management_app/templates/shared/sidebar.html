@@ -1,0 +1,44 @@
+{% load static %}
+<aside class="campus-sidebar" id="campus-sidebar" aria-label="Main navigation">
+  <a class="campus-brand" href="{% if request.user.user_type == '1' %}/hod_profile{% elif request.user.user_type == '2' %}/staff_profile{% else %}/student_profile{% endif %}"><img class="rns-sidebar-logo" src="{% static 'portal/rns-logo-hd.webp' %}" alt="RNS Institute of Technology"><span class="rns-portal-label">STUDENT MANAGEMENT PORTAL</span></a>
+  <div class="sidebar-caption">{% if request.user.user_type == '1' %}Administration{% elif request.user.user_type == '2' %}Faculty workspace{% else %}Student workspace{% endif %}</div>
+  <nav aria-label="Workspace"><ul class="campus-nav">
+  {% if request.user.user_type == '1' %}
+    {% include 'shared/nav_item.html' with href='/hod_profile' label='Home' icon='th-large' %}
+    {% include 'shared/nav_item.html' with href='/hod_edit_profile' label='My profile' icon='user-circle' %}
+    <li class="nav-section">PEOPLE</li>
+    {% include 'shared/nav_item.html' with href='/get_students_list' label='Students' icon='user-graduate' %}
+    {% include 'shared/nav_item.html' with href='/get_staff_list' label='Faculty' icon='chalkboard-teacher' %}
+    {% include 'shared/nav_item.html' with href='/manage_admin' label='Administrators' icon='user-shield' %}
+    <li class="nav-section">ACADEMICS</li>
+    {% include 'shared/nav_item.html' with href='/manage_course' label='Departments' icon='university' %}
+    {% include 'shared/nav_item.html' with href='/get_subjects_list' label='Subjects' icon='book-open' %}
+    {% include 'shared/nav_item.html' with href='/manage_session' label='Academic years' icon='calendar-alt' %}
+    <li class="nav-section">REQUESTS & FEEDBACK</li>
+    {% include 'shared/nav_item.html' with href='/student_leave_status' label='Student leave' icon='calendar-check' %}
+    {% include 'shared/nav_item.html' with href='/staff_leave_status' label='Faculty leave' icon='calendar-minus' %}
+    {% include 'shared/nav_item.html' with href='/replyto_student_feedback' label='Student feedback' icon='comment-dots' %}
+    {% include 'shared/nav_item.html' with href='/replyto_staff_feedback' label='Faculty feedback' icon='comments' %}
+  {% elif request.user.user_type == '2' %}
+    {% include 'shared/nav_item.html' with href='/staff_profile' label='Home' icon='th-large' %}
+    {% include 'shared/nav_item.html' with href='/staff_edit_profile' label='My profile' icon='user-circle' %}
+    <li class="nav-section">TEACHING</li>
+    {% include 'shared/nav_item.html' with href='/get_test_details' label='Assessment schedule' icon='calendar-alt' %}
+    {% include 'shared/nav_item.html' with href='/add_results' label='Add results' icon='file-upload' %}
+    {% include 'shared/nav_item.html' with href='/filter_for_edit_results' label='Manage results' icon='clipboard-list' %}
+    <li class="nav-section">MY WORKSPACE</li>
+    {% include 'shared/nav_item.html' with href='/staff_apply_leave' label='Leave requests' icon='calendar-check' %}
+    {% include 'shared/nav_item.html' with href='/staff_feedback' label='Feedback & concerns' icon='comment-dots' %}
+  {% else %}
+    {% include 'shared/nav_item.html' with href='/student_profile' label='Home' icon='th-large' %}
+    {% include 'shared/nav_item.html' with href='/student_edit_profile' label='My profile' icon='user-circle' %}
+    <li class="nav-section">MY ACADEMICS</li>
+    {% include 'shared/nav_item.html' with href='/cie_schedule' label='Assessment schedule' icon='calendar-alt' %}
+    {% include 'shared/nav_item.html' with href='/student_view_results' label='My results' icon='chart-bar' %}
+    <li class="nav-section">MY WORKSPACE</li>
+    {% include 'shared/nav_item.html' with href='/student_apply_leave' label='Leave requests' icon='calendar-check' %}
+    {% include 'shared/nav_item.html' with href='/student_feedback' label='Feedback & concerns' icon='comment-dots' %}
+  {% endif %}
+  </ul></nav>
+  <div class="sidebar-bottom"><span class="avatar">{{ request.user.username|first|upper }}</span><div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.email }}</small></div></div>
+</aside>

@@ -22,12 +22,15 @@ class CustomUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
         fields = ('id','email','password','first_name','last_name','username','user_type','is_staff')
+        extra_kwargs = {'password': {'write_only': True}}
     def update(self, instance, validated_data):
         instance.username = validated_data.get('username', instance.username)
         instance.first_name = validated_data.get('first_name', instance.first_name)
         instance.last_name = validated_data.get('last_name', instance.last_name)
         instance.email = validated_data.get('email', instance.email)
-        instance.password = validated_data.get('password', instance.password)
+        password = validated_data.get('password')
+        if password:
+            instance.set_password(password)
         instance.user_type = validated_data.get('user_type', instance.user_type)
         instance.save()
         return instance

@@ -16,7 +16,8 @@ from .serializers import *
 from .models import *
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_http_methods
 
 import pandas as pd
@@ -135,11 +136,11 @@ def add_student_form_save(request):
     section = request.POST.get('section')
     gender = request.POST.get('gender')
     father_name = request.POST.get('father_name')
-    father_num =  request.POST.get('father_num')
+    father_num = request.POST.get('father_num') or 0
     mother_name = request.POST.get('mother_name')
-    mother_num = request.POST.get('mother_num')
+    mother_num = request.POST.get('mother_num') or 0
     gaurdian_name= request.POST.get('gaurdian_name')
-    gaurdian_num = request.POST.get('gaurdian_num')
+    gaurdian_num = request.POST.get('gaurdian_num') or None
     parent_or_gaurdian_email = request.POST.get('parent_or_gaurdian_email')
     # Create a new user
     try:
@@ -223,6 +224,7 @@ def manage_staff(request):
     return render(request, "hod_template/manage_staff_template.html", {"staffs": staffs})
 
     
+@csrf_protect
 @api_view(['POST'])
 def add_course_form_api(request):
     serializer = CourseSerializer(data=request.data)
@@ -262,6 +264,7 @@ def add_subject_form_save(request):
             return HttpResponseRedirect("/add_subject")
     
 @login_required 
+@csrf_protect
 @api_view(['POST'])
 def add_course_form_api(request):
     serializer = CourseSerializer(data=request.data)
@@ -273,26 +276,26 @@ def add_course_form_api(request):
 
 @login_required    
 def edit_staff(request,staff_id):  
-    staff = Staff.objects.get(admin=staff_id) 
+    staff = get_object_or_404(Staff, admin=staff_id)
     courses = Courses.objects.all()
     return render(request,"hod_template/edit_staff_template.html",{"staff":staff,'courses':courses})
 
 @login_required
 def edit_student(request,student_id):  
-    student = Students.objects.get(admin=student_id)
+    student = get_object_or_404(Students, admin=student_id)
     courses = Courses.objects.all()
     return render(request,"hod_template/edit_student_template.html",{"student":student, "courses":courses})
 
 @login_required
 def edit_subject(request,subject_id):
-    subject=Subjects.objects.get(id=subject_id)
+    subject=get_object_or_404(Subjects, id=subject_id)
     courses=Courses.objects.all()
     staffs=CustomUser.objects.filter(user_type=2)
     return render(request,"hod_template/edit_subject_template.html",{"subject":subject,"staffs":staffs,"courses":courses})
 
 @login_required
 def edit_course(request,course_id):
-    course=Courses.objects.get(id=course_id)
+    course=get_object_or_404(Courses, id=course_id)
     return render(request,"hod_template/edit_course_template.html",{"course":course})
 
 @login_required
@@ -314,10 +317,11 @@ def edit_session(request, session_year_id):
     return render(request, 'hod_template/edit_session_template.html', {'session_year': session_year})
 
 
+@csrf_protect
 @api_view(['PUT', 'POST'])
 def update_course(request, course_id):
     try:
-        course = Courses.objects.get(id=course_id)
+        course = get_object_or_404(Courses, id=course_id)
     except Courses.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
@@ -336,6 +340,7 @@ def manage_session(request):
     session = SessionYearModel.objects.all()
     return render(request,"hod_template/manage_session_template.html",{"sessionyearmodel":session})
 
+@csrf_protect
 @api_view(['POST'])
 def add_session_form_api(request):
     serializer = SessionYearSerializer(data=request.data)
@@ -347,7 +352,7 @@ def add_session_form_api(request):
 
 @login_required
 def edit_admin(request, admin_id):
-    admin = AdminHOD.objects.get(admin=admin_id)
+    admin = get_object_or_404(AdminHOD, admin=admin_id)
     return render(request, "hod_template/edit_admin_template.html", {"admin": admin})
  
 @login_required  
@@ -371,7 +376,7 @@ def edit_admin_form(request):
             user.username=username
             user.save()
             
-            admin_model = AdminHOD.objects.get(admin=admin_id)
+            admin_model = get_object_or_404(AdminHOD, admin=admin_id)
             admin_model.address = address
             admin_model.gender = gender
             admin_model.save()
@@ -404,7 +409,7 @@ def edit_staff_form(request):
             user.username=username
             user.save()
             
-            staff_model = Staff.objects.get(admin=staff_id)
+            staff_model = get_object_or_404(Staff, admin=staff_id)
             staff_model.address = address
             staff_model.gender = gender
             staff_model.department_id = department_id
@@ -432,11 +437,11 @@ def edit_student_form(request):
         session_start_year = request.POST.get('session_start_year')
         session_end_year = request.POST.get('session_end_year')
         father_name = request.POST.get('father_name')
-        father_num =  request.POST.get('father_num')
+        father_num = request.POST.get('father_num') or 0
         mother_name = request.POST.get('mother_name')
-        mother_num = request.POST.get('mother_num')
+        mother_num = request.POST.get('mother_num') or 0
         gaurdian_name= request.POST.get('gaurdian_name')
-        gaurdian_num = request.POST.get('gaurdian_num')
+        gaurdian_num = request.POST.get('gaurdian_num') or None
         parent_or_gaurdian_email = request.POST.get('parent_or_gaurdian_email')
             
         try:
@@ -447,7 +452,7 @@ def edit_student_form(request):
             user.username=username
             user.save()
              
-            student_model = Students.objects.get(admin=student_id)
+            student_model = get_object_or_404(Students, admin=student_id)
             student_model.address = address
             student_model.course = course
             student_model.gender = gender
@@ -479,11 +484,11 @@ def edit_subject_form(request):
         staff_id = request.POST.get("staff")
         course_id = request.POST.get("course")
         try:
-            subject=Subjects.objects.get(id=subject_id)
+            subject=get_object_or_404(Subjects, id=subject_id)
             subject.subject_name= subject_name
             staff=CustomUser.objects.get(id=staff_id)
             subject.staff_id = staff
-            course = Courses.objects.get(id=course_id)
+            course = get_object_or_404(Courses, id=course_id)
             subject.course_id = course
             subject.save() 
             
@@ -503,7 +508,9 @@ def replyto_student_feedback(request):
     student_feedback = FeedbackStudent.objects.all()
     return render(request,"hod_template/replyto_student_feedback.html",{"student_feedback":student_feedback})
  
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
 def student_feedback_reply_msg(request):
     feedback_id = request.POST.get("id")
     feedback_message=request.POST.get("message")
@@ -517,7 +524,9 @@ def student_feedback_reply_msg(request):
         return HttpResponse("False")
     
 
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
 def staff_feedback_reply_msg(request):
     feedback_id=request.POST.get("id")
     feedback_message=request.POST.get("message")
@@ -541,29 +550,33 @@ def staff_leave_status(request):
     return render(request,"hod_template/staff_leave_status.html",{"leaves":leaves})
   
 @login_required  
+@require_POST
 def approve_student_leave(request,leave_id):
-    leave=StudentLeave.objects.get(id=leave_id)
+    leave=get_object_or_404(StudentLeave, id=leave_id)
     leave.leave_status=1
     leave.save()
     return HttpResponseRedirect(reverse("student_leave_status"))
 
 @login_required
+@require_POST
 def disapprove_student_leave(request,leave_id):
-    leave=StudentLeave.objects.get(id=leave_id)
+    leave=get_object_or_404(StudentLeave, id=leave_id)
     leave.leave_status=2
     leave.save()
     return HttpResponseRedirect(reverse("student_leave_status"))
 
 @login_required
+@require_POST
 def approve_staff_leave(request,leave_id):
-    leave=StaffLeave.objects.get(id=leave_id)
+    leave=get_object_or_404(StaffLeave, id=leave_id)
     leave.leave_status=1
     leave.save()
     return HttpResponseRedirect(reverse("staff_leave_status"))
 
 @login_required
+@require_POST
 def disapprove_staff_leave(request,leave_id):
-    leave=StaffLeave.objects.get(id=leave_id)
+    leave=get_object_or_404(StaffLeave, id=leave_id)
     leave.leave_status=2
     leave.save()
     return HttpResponseRedirect(reverse("staff_leave_status"))
@@ -611,20 +624,22 @@ def hod_edit_profile(request):
     hod=AdminHOD.objects.get(admin=user)
     return render(request,"hod_template/hod_edit_profile.html" ,{"user":user,"hod":hod})
 
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
 def delete_course(request):
     course_id = request.POST.get('course_id')
     try:
-        course = Courses.objects.get(id=course_id)
+        course = get_object_or_404(Courses, id=course_id)
     
         course.delete()
         messages.success(request,"SUCCESSFULY DELETED THE DETAILS")
-        return HttpResponseRedirect("/delete_course_confirm/"+course_id)
+        return HttpResponseRedirect("/manage_course")
     except Courses.DoesNotExist:
         return JsonResponse({'error': f'Course object with id {course_id} does not exist'}, status=404)
     except Exception as e:
         messages.error(request,"FAILED TO DELETE THE DETAILS " +str(e))
-        return HttpResponseRedirect("/delete_course_confirm/"+course_id)
+        return HttpResponseRedirect("/manage_course")
         #return JsonResponse({'message': str(e)}, status=500)
     #return JsonResponse({'success': f'Course object with id {course_id} has been deleted'})
     #messages.success(request,"SUCCESSFULY DELETED THE DETAILS")
@@ -634,10 +649,13 @@ def delete_course(request):
 
 @login_required
 def delete_course_confirm(request,course_id):
-    course=Courses.objects.get(id=course_id)
+    course=get_object_or_404(Courses, id=course_id)
     return render(request,"hod_template/delete_course_template.html",{"course":course})
 
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
+@transaction.atomic
 def delete_staff(request):
     staff_id = request.POST.get('staff_id')
     try:
@@ -648,29 +666,30 @@ def delete_staff(request):
         user = CustomUser.objects.get(id=staff.admin.id)
 
         # Delete the staff member
-        staff.delete()
-
-        # Delete the associated user
         user.delete()
 
         messages.success(request,"SUCCESSFULY DELETED THE DETAILS")
-        return HttpResponseRedirect("/delete_staff_confirm/"+staff_id)
+        return HttpResponseRedirect("/get_staff_list")
     except Staff.DoesNotExist:
         return JsonResponse({'message': f'Staff member with id {staff_id} does not exist.'}, status=404)
     except CustomUser.DoesNotExist:
         return JsonResponse({'message': f'CustomUser for staff member with id {staff_id} does not exist.'}, status=404)
     except Exception as e:
         messages.error(request,"FAILED TO DELETE THE DETAILS " +str(e))
-        return HttpResponseRedirect("/delete_staff_confirm/"+staff_id)
+        return HttpResponseRedirect("/get_staff_list")
         #return JsonResponse({'message': str(e)}, status=500)
 
+@login_required
 def delete_staff_confirm(request,staff_id):
-    staff = Staff.objects.get(admin=staff_id) 
+    staff = get_object_or_404(Staff, admin=staff_id)
     courses = Courses.objects.all()
     return render(request,"hod_template/delete_staff_template.html",{"staff":staff,"courses":courses})
     
 
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
+@transaction.atomic
 def delete_student(request):
     student_id = request.POST.get('student_id')
     try:
@@ -681,43 +700,43 @@ def delete_student(request):
         user = CustomUser.objects.get(id=student.admin.id)
 
         # Delete the student
-        student.delete()
-
-        # Delete the associated user
         user.delete()
 
         messages.success(request,"SUCCESSFULY DELETED THE DETAILS")
-        return HttpResponseRedirect("/delete_student_confirm/"+student_id)
+        return HttpResponseRedirect("/get_students_list")
     except Students.DoesNotExist:
         return JsonResponse({'message': f'Student with id {student_id} does not exist.'}, status=404)
     except CustomUser.DoesNotExist:
         return JsonResponse({'message': f'CustomUser for staff member with id {student_id} does not exist.'}, status=404)
     except Exception as e:
         messages.error(request,"FAILED TO DELETE THE DETAILS " +str(e))
-        return HttpResponseRedirect("/delete_student_confirm/"+student_id)
+        return HttpResponseRedirect("/get_students_list")
     
+@login_required
 def delete_student_confirm(request,student_id):
-    student = Students.objects.get(admin=student_id) 
+    student = get_object_or_404(Students, admin=student_id)
     courses = Courses.objects.all()
     return render(request,"hod_template/delete_student_template.html",{"student":student,"courses":courses})
     
 
 
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
 def delete_subject(request):
     subject_id = request.POST.get('subject_id')
     try:
         # Get the subject
-        subject = Subjects.objects.get(id=subject_id)
+        subject = get_object_or_404(Subjects, id=subject_id)
         
         # Delete the subject
         subject.delete()
 
         messages.success(request,"SUCCESSFULY DELETED THE DETAILS")
-        return HttpResponseRedirect("/delete_subject_confirm/"+subject_id)
+        return HttpResponseRedirect("/get_subjects_list")
     except Exception as e:
             messages.error(request,"Subject does not exist "+str(e))
-            return HttpResponseRedirect("/delete_subject_confirm/"+subject_id) 
+            return HttpResponseRedirect("/get_subjects_list")
 
 
     '''return JsonResponse({'message': 'Subject deleted successfully.'})
@@ -726,33 +745,40 @@ def delete_subject(request):
     except Exception as e:
         return JsonResponse({'message': str(e)}, status=500)'''
     
+@login_required
 def delete_subject_confirm(request,subject_id):
-    subject = Subjects.objects.get(id=subject_id) 
+    subject = get_object_or_404(Subjects, id=subject_id)
     return render(request,"hod_template/delete_subject_template.html",{"subject":subject})
     
 
-@csrf_exempt
+@login_required
+@require_POST
+@csrf_protect
 def delete_session(request):
     session_id = request.POST.get('session_id')
     try:
         # Get the session
-        session = SessionYearModel.objects.get(id=session_id)
+        session = get_object_or_404(SessionYearModel, id=session_id)
 
         # Delete the session
         session.delete()
 
         messages.success(request,"SUCCESSFULY DELETED THE DETAILS")
-        return HttpResponseRedirect("/delete_session_confirm/"+session_id)
+        return HttpResponseRedirect("/manage_session")
     except Exception as e:
             messages.error(request,"Session does not exist "+str(e))
-            return HttpResponseRedirect("/delete_session_confirm/"+session_id) 
+            return HttpResponseRedirect("/manage_session")
     
+@login_required
 def delete_session_confirm(request,session_id):
-    session = SessionYearModel.objects.get(id=session_id) 
+    session = get_object_or_404(SessionYearModel, id=session_id)
     return render(request,"hod_template/delete_session_template.html",{"session":session})
 
 
-@require_http_methods(["DELETE"])
+@login_required
+@require_POST
+@csrf_protect
+@transaction.atomic
 def delete_admin_hod(request):
     admin_hod_id = request.POST.get('admin_id')
     try:
@@ -761,16 +787,19 @@ def delete_admin_hod(request):
     except (AdminHOD.DoesNotExist, CustomUser.DoesNotExist):
         return JsonResponse({"error": "AdminHOD not found"}, status=404)
     
+    if admin_user.pk == request.user.pk:
+        messages.error(request, 'You cannot delete your own admin account.')
+        return HttpResponseRedirect('/manage_admin')
+
     # Delete the AdminHOD instance
-    admin_hod.delete()
-    
-    # Delete the corresponding CustomUser instance
     admin_user.delete()
     
-    return HttpResponse("AdminHOD deleted successfully")
+    messages.success(request, 'Admin deleted successfully.')
+    return HttpResponseRedirect('/manage_admin')
 
+@login_required
 def delete_admin_hod_confirm(request,admin_id):
-    admin_hod = AdminHOD.objects.get(admin=admin_id) 
+    admin_hod = get_object_or_404(AdminHOD, admin=admin_id)
     return render(request,"hod_template/delete_admin_template.html",{"admin_hod":admin_hod})
 
 @login_required

@@ -1,3 +1,4 @@
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth import authenticate,login,logout
 from django.http import HttpResponse
@@ -26,7 +27,7 @@ def doLogin(request):
     if request.method != 'POST':
         return HttpResponse("<h2>Method not allowed</h2>")
     else:
-        user = EmailBackEnd.authenticate(request,username=request.POST.get("email"),password = request.POST.get("password"))
+        user = authenticate(request,username=request.POST.get("email"),password = request.POST.get("password"))
         if user!=None:
             login(request,user)
             if user.user_type=="1":
@@ -45,6 +46,7 @@ def getuserdetails(request):
     else:
         return HttpResponse("Please Login First")
     
+@require_POST
 def logout_user(request):
     logout(request)
     return HttpResponseRedirect("/")

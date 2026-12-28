@@ -151,3 +151,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 
+
+# Raw-score limits for the existing assessment fields. Override for a college's scheme.
+CIE_SCORE_MAX = 50
+FINAL_SCORE_MAX = 100

@@ -4,6 +4,7 @@
 Manage Course
 {% endblock page_title %}
 {% block main_content %}
+<div class="list-actions"><a class="btn" href="/add_course"><span aria-hidden="true">＋</span> Add department</a></div>
 <!-- Main content -->
 <section class="content">
     <div class="container-fluid">
@@ -31,7 +32,7 @@ Manage Course
                                     <td>{{course.id }}</td>
                                     <td>{{course.course_name}}</td>
                                     <th><a href = "/edit_course/{{course.id}}"class="btn btn-success">Edit</a></th>
-                                    <th><a href = "/delete_course_confirm/{{course.id}}" class="btn btn-danger">Delete</a></th>
+                                    <th><a href = "/delete_course_confirm/{{course.id}}/" class="btn btn-danger">Delete</a></th>
                                 </tr>
                                 {% endfor %}
                                     

@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RNSIT | Student Management Portal</title>
+  <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+  {% block custom_css %}{% endblock %}
+</head>
+<body class="campus-app">
+<a class="skip-link" href="#main-content">Skip to content</a>
+{% include 'shared/sidebar.html' %}
+<button class="sidebar-scrim" type="button" aria-label="Close navigation" tabindex="-1"></button>
+<div class="campus-workspace">
+  <header class="campus-topbar">
+    <div class="topbar-start"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-controls="campus-sidebar" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></button><span class="workspace-label">Student Management Portal</span></div>
+    <div class="topbar-account"><span class="role-pill">{% if request.user.user_type == '1' %}Administration{% elif request.user.user_type == '2' %}Faculty{% else %}Student{% endif %}</span><span class="account-name">{{ request.user.first_name|default:request.user.username }}</span><form action="/logout_user" method="post">{% csrf_token %}<button class="signout-button" type="submit" aria-label="Sign out"><i class="fas fa-sign-out-alt" aria-hidden="true"></i><span>Sign out</span></button></form></div>
+  </header>
+  <main id="main-content" class="content-wrapper" tabindex="-1">
+    <div class="content-header"><div><h1>{% block page_title %}Overview{% endblock %}</h1></div><span class="page-date">{% now 'D, d M Y' %}</span></div>
+    {% block main_content %}{% endblock %}
+  </main>
+</div>
+<script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
+<script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'portal/portal.js' %}"></script>
+{% block custom_js %}{% endblock %}
+</body>
+</html>

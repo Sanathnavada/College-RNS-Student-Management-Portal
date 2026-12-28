@@ -67,6 +67,7 @@ Staff Feedback
 
         </div>
         <div class="modal-body">
+          {% csrf_token %}
           <p>Reply To : <span id="reply_name"></span></p>
             <input type="hidden" id="reply_id" name="reply_id">
             <textarea class="form-control" rows="5" id="reply_message"></textarea>
@@ -106,7 +107,7 @@ Staff Feedback
                 $.ajax({
                         url:"{% url 'staff_feedback_reply_msg' %}",
                         type:'POST',
-                        data:{id:id,message:message},
+                        data:{id:id,message:message,csrfmiddlewaretoken:document.querySelector("[name=csrfmiddlewaretoken]").value},
                     })
                     .done(function(response){
 

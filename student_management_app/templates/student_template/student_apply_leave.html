@@ -69,9 +69,9 @@ Leave Report and Apply for Leave
                             <td>{{ eachrow.leave_date }}</td>
                             <td>{{ eachrow.leave_message }}</td>
                             <td>
-                                {% if row.leave_status == 1 %}
+                                {% if eachrow.leave_status == 1 %}
                                     <span class="alert alert-success">Approved</span>
-                                {% elif row.leave_status == 2 %}
+                                {% elif eachrow.leave_status == 2 %}
                                     <span class="alert alert-danger">Rejected</span>
                                 {% else %}
                                     <span class="alert alert-info">Pending</span>

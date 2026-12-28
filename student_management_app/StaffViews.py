@@ -1,14 +1,17 @@
 import json
-from pyexpat.errors import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from student_management_app import serializers
 from student_management_app.models import *
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from django.core.exceptions import ValidationError
+from .forms import ScoreForm
+from django.conf import settings
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from . serializers import *
 from student_management_app.models import *
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import update_session_auth_hash
 from django.shortcuts import render, get_object_or_404, HttpResponseRedirect, reverse
 from django.contrib import messages
 from django.http import HttpRequest
@@ -16,7 +19,6 @@ from .models import Staff, StaffLeave
 from django.db import transaction
 #import xlrd
 from django.shortcuts import get_object_or_404
-import time
 
 @login_required
 def staff_home(request):
@@ -24,20 +26,12 @@ def staff_home(request):
 
 
 @login_required
-@csrf_exempt
 def get_students(request):
-    subject_id=request.POST.get("subject")
-    session_year=request.POST.get("session_year")
-    
-    subject=Subjects.objects.get(id=subject_id)
-    session_model=SessionYearModel.object.get(id=session_year)
-    students=Students.objects.filter(course_id=subject.course_id,session_year_id=session_model)
-    student_data=serializers.serialize('python',students)
-    list_data=[]
-    for student in student_data:
-        data_small={"id":student.admin.id,"name":student.admin.first_name+" "+student.admin.last_name}
-        list_data.append(data_small)
-    return JsonResponse(json.dumps(list_data),content_type="application/json",safe=False)
+    subject = get_object_or_404(Subjects, id=request.POST.get('subject'), staff_id=request.user)
+    session = get_object_or_404(SessionYearModel, id=request.POST.get('session_year'))
+    students = Students.objects.filter(course_id=subject.course_id, session_year_id=session).select_related('admin')
+    return JsonResponse([{'id': student.admin.id, 'name': student.admin.get_full_name()} for student in students], safe=False)
+
 
 
 @login_required
@@ -104,14 +98,15 @@ def staff_feedback(request):
 
 @login_required
 def get_test_details(request):
-    departments = Courses.objects.all()
+    departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
     return render(request,"staff_template/get_test_details_template.html",{"departments":departments})
 
 
+@login_required
 def staff_view_test_details(request):
     department = request.POST.get('department')
     semester = request.POST.get('semester')
-    tests = TestDetails.objects.filter(subject_code__course_id__course_name=department, semester=semester)
+    tests = TestDetails.objects.filter(subject_code__staff_id=request.user, subject_code__course_id__course_name=department, semester=semester)
     return render(request, "staff_template/view_test_details.html", {"tests": tests})
 
 
@@ -138,6 +133,8 @@ def staff_profile_save(request):
             if password!=None and password!="":
                 customuser.set_password(password)
             customuser.save()
+            if password:
+                update_session_auth_hash(request, customuser)
 
             staff=Staff.objects.get(admin=customuser)
             staff.address=address
@@ -156,34 +153,44 @@ def staff_edit_profile(request):
     return render(request,"staff_template/staff_edit_profile.html",{"user":user,"staff":staff})      
 
 
+@login_required
+@require_POST
 def excel_dump_view(request):
     if request.method == 'POST':
-        file = request.FILES['file']
+        file = request.FILES.get('file')
+        if file is None:
+            messages.error(request, 'Choose an Excel file to upload.')
+            return HttpResponseRedirect('/add_results')
         
         try:
             with transaction.atomic():
                 # Read the Excel file into a pandas DataFrame
                 df = pd.read_excel(file, sheet_name='Sheet1')
+                required = {'subject_code', 'usn', 'test1', 'test2', 'test3', 'final', 'attendance'}
+                if not required.issubset(df.columns):
+                    raise ValidationError('Missing columns: ' + ', '.join(sorted(required - set(df.columns))))
 
                 # Iterate over the rows of the DataFrame and create TestScores objects
                 for index, row in df.iterrows():
                     subject_code = row['subject_code']
-                    subjects = get_object_or_404(Subjects, subject_code=subject_code)
+                    subjects = get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
                     username = row['usn']
-                    usernames = get_object_or_404(CustomUser, username=username)
+                    usernames = get_object_or_404(CustomUser, username=username, user_type='3', students__course_id=subjects.course_id)
 
+                    form = ScoreForm({name: row[name] for name in ('test1', 'test2', 'test3', 'final', 'attendance')})
+                    if not form.is_valid():
+                        raise ValidationError(f'Row {index + 2}: {form.errors.as_text()}')
                     testscore = TestScores(
                         subject_code=subjects,
                         usn=usernames,
-                        test1=row['test1'],
-                        test2=row['test2'],
-                        test3=row['test3'],
-                        final=row['final'],
-                        attendance=row['attendance']
+                        test1=form.cleaned_data['test1'],
+                        test2=form.cleaned_data['test2'],
+                        test3=form.cleaned_data['test3'],
+                        final=form.cleaned_data['final'],
+                        attendance=form.cleaned_data['attendance']
                     )
                     testscore.save()
 
-            time.sleep(1)
             messages.success(request, "ADDED TEST SCORES!")
             return HttpResponseRedirect("/add_results")
             
@@ -200,7 +207,7 @@ def excel_dump_view(request):
 
 @login_required
 def add_results(request):
-    subjects = Subjects.objects.all()
+    subjects = Subjects.objects.filter(staff_id=request.user)
     return render(request,"staff_template/add_results_template.html",{"subjects":subjects})
 
 
@@ -215,9 +222,10 @@ def add_testdetails_form_save(request):
         test2_date = request.POST.get("test2_date")
         test3_date = request.POST.get("test3_date")
         
+        get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
         try:
             with transaction.atomic():
-                subject = Subjects.objects.get(subject_code=subject_code)  # Fetch the Subjects instance
+                subject = get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)  # Fetch the Subjects instance
                 testdetails = TestDetails.objects.create(
                     subject_code=subject,  # Assign the Subjects instance
                     semester=semester,
@@ -236,8 +244,8 @@ def add_testdetails_form_save(request):
         
 @login_required
 def filter_for_edit_results(request):
-    departments = Courses.objects.all()
-    subcodes = Subjects.objects.all()
+    departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
+    subcodes = Subjects.objects.filter(staff_id=request.user)
     return render(request,"staff_template/filter_for_edit_results.html",{"departments":departments,"subcodes":subcodes})
    
     
@@ -245,19 +253,19 @@ def filter_for_edit_results(request):
 def staff_manage_testscore(request):
     department = request.POST.get('department')
     subjectcode = request.POST.get('subject_code')
-    tests = TestScores.objects.filter(subject_code__course_id__course_name=department,subject_code=subjectcode)
+    tests = TestScores.objects.filter(subject_code__staff_id=request.user, subject_code__course_id__course_name=department,subject_code=subjectcode)
     return render(request,"staff_template/staff_manage_testscore.html",{"tests":tests})
     
     
 @login_required
 def edit_testdetails_form(request):
-    test = TestDetails.objects.all()
+    test = TestDetails.objects.filter(subject_code__staff_id=request.user)
     return render(request,"staff_template/edit_testdetails.html" ,{"test":test})
 
 
 @login_required
 def edit_testdetails(request, testdetails_id):
-    testdetails = get_object_or_404(TestDetails, id=testdetails_id)
+    testdetails = get_object_or_404(TestDetails, id=testdetails_id, subject_code__staff_id=request.user)
 
     if request.method == 'POST':
         subject_code = request.POST.get("subject_code")
@@ -266,8 +274,9 @@ def edit_testdetails(request, testdetails_id):
         test2_date = request.POST.get("test2_date")
         test3_date = request.POST.get("test3_date")
 
+        get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
         try:
-            subject = get_object_or_404(Subjects, subject_code=subject_code)
+            subject = get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
             testdetails.subject_code = subject
             testdetails.semester = semester
             testdetails.test1_date = test1_date
@@ -288,13 +297,13 @@ def edit_testdetails(request, testdetails_id):
     
 @login_required
 def edit_testscores_form(request):
-    test = TestScores.objects.all()
+    test = TestScores.objects.filter(subject_code__staff_id=request.user)
     return render(request,"staff_template/edit_testscores.html" ,{"test":test})
 
 
 @login_required
 def edit_testscores(request, testscores_id):
-    testscores = get_object_or_404(TestScores, id=testscores_id)
+    testscores = get_object_or_404(TestScores, id=testscores_id, subject_code__staff_id=request.user)
     
     if request.method == 'POST':
         test1_scores = request.POST.get("test1")
@@ -303,10 +312,11 @@ def edit_testscores(request, testscores_id):
         attendance = request.POST.get("attendance")
 
         try:
-            testscores.test1 = test1_scores
-            testscores.test2 = test2_scores
-            testscores.test3 = test3_scores
-            testscores.attendance = attendance
+            form = ScoreForm(request.POST)
+            if not form.is_valid():
+                raise ValidationError(form.errors.as_text())
+            for name in ('test1', 'test2', 'test3', 'attendance'):
+                setattr(testscores, name, form.cleaned_data[name])
             testscores.save()
 
             messages.success(request, "SUCCESSFULLY UPDATED SCORES")
@@ -317,7 +327,7 @@ def edit_testscores(request, testscores_id):
             return HttpResponseRedirect("/edit_testscores/" + str(testscores_id))
 
     else:
-        return render(request, "staff_template/edit_testscores.html", {"testscores": testscores})
+        return render(request, "staff_template/edit_testscores.html", {"testscores": testscores, 'cie_score_max': getattr(settings, 'CIE_SCORE_MAX', 50)})
 
         
     

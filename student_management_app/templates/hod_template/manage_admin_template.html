@@ -4,6 +4,7 @@
 Manage Admin
 {% endblock page_title %}
 {% block main_content %}
+<div class="list-actions"><a class="btn" href="/add_admin"><span aria-hidden="true">＋</span> Add administrator</a></div>
 <!-- Main content -->
 <section class="content">
     <div class="container-fluid">
@@ -46,8 +47,8 @@ Manage Admin
                                     <td>{{admin.department_id}}</td>
                                     <td>{{admin.admin.last_login}}</td>
                                     <td>{{admin.admin.date_joined}}</td>
-                                    <th><a href = "/edit_admin/{{admin.admin.id}}"class="btn btn-success">Edit</a></th>
-                                    <th><a href = "/delete_admin_confirm/{{admin.admin.id}}"class="btn btn-danger">Delete</a></th>
+                                    <th><a href="{% url 'edit_admin' admin.admin.id %}"class="btn btn-success">Edit</a></th>
+                                    <th><a href="{% url 'delete_admin_hod_confirm' admin.admin.id %}"class="btn btn-danger">Delete</a></th>
                                 </tr>
                                 {% endfor %}
                                     

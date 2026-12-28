@@ -36,8 +36,8 @@ Staff Application For Leave
                             <td>{{ leave.created_at }}</td>
                             <td>
                                 {% if leave.leave_status == 0 %}
-                                <a href="{% url 'approve_staff_leave' leave_id=leave.id %}" class="btn btn-success" >Approve</a>
-                                <a class="btn btn-danger" href="{% url 'disapprove_staff_leave' leave_id=leave.id %}" >Disapprove</a>
+                                <form method="post" action="{% url 'approve_staff_leave' leave_id=leave.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-success">Approve</button></form>
+                                <form method="post" action="{% url 'disapprove_staff_leave' leave_id=leave.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger">Disapprove</button></form>
                                 {% elif leave.leave_status == 1  %}
                                  <button class="btn btn-warning" disabled="disabled" data-toggle="modal" data-target="#reply_modal">Approved</button>
                                 {% else %}
