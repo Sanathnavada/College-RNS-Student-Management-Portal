@@ -1,0 +1,18 @@
+# Reproducible local runtimes and generated files.
+.venv/
+.bootstrap/
+.python/
+env/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+*.log
+demo-data/
+ui-preview/
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+FETCH_HEAD
