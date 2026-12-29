@@ -1,3 +1,4 @@
+from ...services.imports import write_workbook
 """Non-destructive, repeatable synthetic data for the local RNSIT demo."""
 from datetime import date
 from pathlib import Path
@@ -132,25 +133,21 @@ class Command(BaseCommand):
                           'A projector is needed for the next lab session. (demo)'][index],
                 defaults={'feedback_reply': '' if index != 1 else 'Noted, thank you.'})
 
-        import pandas as pd
         sample_dir = options['samples_dir']
         sample_dir.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame([{'subject_code': subjects[0].subject_code, 'usn': students[2][0].username,
-                       'test1': 42, 'test2': 44, 'test3': 43, 'final': 86, 'attendance': 94}]).to_excel(
-            sample_dir / 'marks-import.xlsx', index=False, sheet_name='Sheet1')
-        pd.DataFrame([{'email': 'import-student@rns-demo.test', 'password': PASSWORD,
+        write_workbook(sample_dir / 'marks-import.xlsx', [{'subject_code': subjects[0].subject_code, 'usn': students[2][0].username,
+                       'test1': 42, 'test2': 44, 'test3': 43, 'final': 86, 'attendance': 94}], sheet_name='Sheet1')
+        write_workbook(sample_dir / 'students-import.xlsx', [{'email': 'import-student@rns-demo.test', 'password': PASSWORD,
             'first_name': 'Anika', 'last_name': 'Sen', 'username': 'RNSDEMO_IMPORT',
             'address': 'Bengaluru (synthetic demo)', 'course_id': departments[0].pk,
             'session_year_id_id': year.pk, 'section': 'A', 'gender': 'F',
             'father_name': 'Demo parent', 'father_num': 0, 'mother_name': 'Demo parent',
             'mother_num': 0, 'gaurdian_name': 'Demo guardian', 'gaurdian_num': 0,
-            'parent_or_gaurdian_email': 'import-parent@rns-demo.test'}]).to_excel(
-                sample_dir / 'students-import.xlsx', index=False)
-        pd.DataFrame([{'email': 'import-faculty@rns-demo.test', 'password': PASSWORD,
+            'parent_or_gaurdian_email': 'import-parent@rns-demo.test'}], sheet_name='Sheet1')
+        write_workbook(sample_dir / 'faculty-import.xlsx', [{'email': 'import-faculty@rns-demo.test', 'password': PASSWORD,
             'first_name': 'Anil', 'last_name': 'Sen', 'username': 'RNSDEMO_F_IMPORT',
             'gender': 'M', 'department_id': departments[0].pk,
-            'address': 'Bengaluru (synthetic demo)'}]).to_excel(
-                sample_dir / 'faculty-import.xlsx', index=False)
+            'address': 'Bengaluru (synthetic demo)'}], sheet_name='Sheet1')
         (sample_dir / 'README.txt').write_text(
             'Synthetic demo workbooks. Generated IDs match this local database.\n'
             'Each example can be imported once; re-importing existing usernames or marks reports duplicates.\n'

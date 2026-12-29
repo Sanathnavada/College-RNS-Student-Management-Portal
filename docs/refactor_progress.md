@@ -17,3 +17,7 @@ Explicit role decorators now protect business views independently of module loca
 ## Phase 2
 
 Role modules have been extracted into six feature modules; shadowed definitions and duplicate routes are consolidated, while legacy route paths remain supported. Tests are grouped into permissions, workflows and demo initialization.
+
+## Phase 3: imports
+
+A shared openpyxl importer now validates headers, workbook sizes, row limits, ownership, scores and all-or-nothing writes. Sample generation and real-workbook tests no longer need pandas/numpy. The existing 26 tests pass.

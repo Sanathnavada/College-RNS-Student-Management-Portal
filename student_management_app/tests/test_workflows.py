@@ -1,3 +1,4 @@
+from ..services.imports import write_workbook, workbook_bytes
 from io import BytesIO
 from unittest.mock import patch
 from django.contrib.auth import authenticate
@@ -9,7 +10,7 @@ from ..models import (CustomUser, Courses, Staff, Students, AdminHOD, Subjects,
                      SessionYearModel, TestScores, TestDetails, StudentLeave, StaffLeave)
 from ..serializers import CustomUserSerializer
 from ..forms import ScoreForm
-import pandas as pd
+
 from . import PortalTestCase
 
 @override_settings(CIE_SCORE_MAX=50, FINAL_SCORE_MAX=100)
@@ -34,15 +35,12 @@ class WorkflowTests(PortalTestCase):
 
     def test_import_is_atomic_and_checks_permissions_and_values(self):
         client = self.login_as(self.teacher)
-        valid = {'subject_code': 'CS101', 'usn': 'other_student', 'test1': 40, 'test2': 40, 'test3': 40, 'final': 80, 'attendance': 90}
-        for invalid in [dict(valid, subject_code='CS102'), dict(valid, test1=51), dict(valid, final=float('inf')), dict(valid, attendance=-1)]:
-            with self.subTest(invalid=invalid):
-                upload = SimpleUploadedFile('marks.xlsx', b'placeholder')
-                with patch('student_management_app.views.assessments.pd.read_excel', return_value=pd.DataFrame([valid, invalid])):
-                    client.post('/excel_dump_view', {'file': upload})
-                self.assertEqual(TestScores.objects.count(), 2)
-        with patch('student_management_app.views.assessments.pd.read_excel', return_value=pd.DataFrame([valid])):
-            client.post('/excel_dump_view', {'file': SimpleUploadedFile('marks.xlsx', b'placeholder')})
+        valid = {'subject_code':'CS101','usn':'other_student','test1':40,'test2':40,'test3':40,'final':80,'attendance':90}
+        for invalid in [dict(valid,subject_code='CS102'), dict(valid,test1=51), dict(valid,final=None), dict(valid,attendance=-1)]:
+            upload = SimpleUploadedFile('marks.xlsx', workbook_bytes([valid,invalid]))
+            client.post('/excel_dump_view', {'file':upload})
+            self.assertEqual(TestScores.objects.count(), 2)
+        client.post('/excel_dump_view', {'file':SimpleUploadedFile('marks.xlsx',workbook_bytes([valid]))})
         self.assertEqual(TestScores.objects.count(), 3)
 
     def test_navigation_destinations_resolve_and_load_for_each_role(self):
@@ -71,7 +69,7 @@ class WorkflowTests(PortalTestCase):
     def test_real_excel_upload_and_student_result_visibility(self):
         client = self.login_as(self.teacher)
         workbook = BytesIO()
-        pd.DataFrame([{'subject_code': 'CS101', 'usn': 'other_student', 'test1': 45, 'test2': 42, 'test3': 40, 'final': 85, 'attendance': 92}]).to_excel(workbook, index=False, sheet_name='Sheet1')
+        write_workbook(workbook, [{'subject_code': 'CS101', 'usn': 'other_student', 'test1': 45, 'test2': 42, 'test3': 40, 'final': 85, 'attendance': 92}], sheet_name='Sheet1')
         response = client.post('/excel_dump_view', {'file': SimpleUploadedFile('marks.xlsx', workbook.getvalue())})
         self.assertEqual(response.status_code, 302)
         score = TestScores.objects.get(subject_code=self.subject, usn=self.other_student)

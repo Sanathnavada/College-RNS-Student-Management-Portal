@@ -1,3 +1,4 @@
+from ..services.imports import write_workbook, workbook_bytes
 from io import BytesIO
 from unittest.mock import patch
 from django.contrib.auth import authenticate
@@ -9,7 +10,6 @@ from ..models import (CustomUser, Courses, Staff, Students, AdminHOD, Subjects,
                      SessionYearModel, TestScores, TestDetails, StudentLeave, StaffLeave)
 from ..serializers import CustomUserSerializer
 from ..forms import ScoreForm
-import pandas as pd
 
 class DemoInitializationTests(TestCase):
     @classmethod

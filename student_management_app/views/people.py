@@ -1,3 +1,4 @@
+from ..services.imports import import_people
 from ..services.people import person_forms, save_person
 from django.contrib import messages
 
@@ -338,3 +339,24 @@ def _person_form(request, *, role, user=None):
     return render(request, 'shared/person_form.html', {'account_form':account,'profile_form':detail,
                   'person_label':label,'editing':user is not None,'allow_import':user is None and role != '1',
                   'import_route':'add_student_excel_dump_view' if role == '3' else 'add_staff_excel_dump_view'})
+
+
+@roles_required(ADMINISTRATOR)
+@require_POST
+def add_student_excel_dump_view(request):
+    return _import_people(request, role='3', destination='add_student')
+
+
+@roles_required(ADMINISTRATOR)
+@require_POST
+def add_staff_excel_dump_view(request):
+    return _import_people(request, role='2', destination='add_staff')
+
+
+def _import_people(request, *, role, destination):
+    try:
+        count = import_people(request.FILES.get('excel_file'), role=role)
+        messages.success(request, f'Imported {count} accounts.')
+    except ValidationError as error:
+        messages.error(request, '; '.join(error.messages))
+    return redirect(destination)
