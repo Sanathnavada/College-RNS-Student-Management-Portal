@@ -1,3 +1,4 @@
+from .permissions import roles_required, ADMINISTRATOR
 from urllib import request
 from django.contrib import messages
 from django.forms import modelform_factory
@@ -26,20 +27,24 @@ from .models import CustomUser, AdminHOD
 
 
  
+@roles_required(ADMINISTRATOR)
 @login_required
 def admin_home(request):
     return render(request,"hod_template/home_content.html")
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_admin(request):
     courses = Courses.objects.all()
     return render(request,"hod_template/add_admin_template.html",{"courses":courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_staff(request):
     courses = Courses.objects.all()
     return render(request,"hod_template/add_staff_template.html",{"courses":courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_staff_form_save(request):
     if request.method != "POST":
@@ -72,6 +77,7 @@ def add_staff_form_save(request):
                 messages.error(request, "FAILED TO ADD STAFF DETAILS - " + str(e))
             return HttpResponseRedirect("/add_staff")
         
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_admin_form_save(request):
     if request.method != "POST":
@@ -105,6 +111,7 @@ def add_admin_form_save(request):
                 messages.error(request, "FAILED TO ADD ADMIN DETAILS - " + str(e))
             return HttpResponseRedirect("/add_admin")
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_course(request):
     return render(request,"hod_template/add_course_template.html")
@@ -114,12 +121,14 @@ class CreateCourseAPIView(CreateAPIView):
     serializer_class = CourseSerializer
     queryset = Courses.objects.all()
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_student(request): 
     courses = Courses.objects.all()
     session_years = SessionYearModel.objects.all()
     return render(request,"hod_template/add_student_template.html",{"courses":courses, "session_years":session_years})
 
+@roles_required(ADMINISTRATOR)
 @login_required(login_url='login')
 def add_student_form_save(request):
     if request.method != 'POST':
@@ -162,33 +171,39 @@ def add_student_form_save(request):
     return redirect('/add_student')
 
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_subject(request):
     courses = Courses.objects.all()
     staffs = CustomUser.objects.filter(user_type=2)
     return render(request,"hod_template/add_subject_template.html",{"staffs":staffs, "courses":courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_admin(request):
     admins = AdminHOD.objects.all()
     return render(request,"hod_template/manage_admin_template.html",{ "admins":admins})  
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_staff(request):
     staffs = Staff.objects.all()
     return render(request,"hod_template/manage_staff_template.html",{ "staffs":staffs})
 
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_course(request):
     courses = Courses.objects.all()
     return render(request,"hod_template/manage_course_template.html",{ "courses":courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def get_subjects_list(request):
     departments = Courses.objects.all()
     return render(request,"hod_template/get_subjects_template.html",{"departments":departments})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_subject(request):
     department = request.POST.get('department')
@@ -196,6 +211,7 @@ def manage_subject(request):
     subjects = Subjects.objects.filter(course_id__course_name=department, sem=semester)
     return render(request, "hod_template/manage_subject_template.html", {"subjects": subjects})
     
+@roles_required(ADMINISTRATOR)
 @login_required
 def get_students_list(request):
     departments = Courses.objects.all()
@@ -203,6 +219,7 @@ def get_students_list(request):
     session_years = SessionYearModel.objects.all()
     return render(request,"hod_template/get_students_template.html",{"students":students , "departments":departments,"session_years":session_years})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_students(request):
     department = request.POST.get('department')
@@ -212,11 +229,13 @@ def manage_students(request):
     session_years = SessionYearModel.objects.all()
     return render(request, "hod_template/manage_student_template.html", {"students": students, "departments": departments, "session_years": session_years, "selected_department": department, "selected_session_year": sessionyear})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def get_staff_list(request):
     departments = Courses.objects.all()
     return render(request,"hod_template/get_staff_template.html",{"departments":departments})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_staff(request):
     department = request.POST.get('department')
@@ -224,6 +243,7 @@ def manage_staff(request):
     return render(request, "hod_template/manage_staff_template.html", {"staffs": staffs})
 
     
+@roles_required(ADMINISTRATOR)
 @csrf_protect
 @api_view(['POST'])
 def add_course_form_api(request):
@@ -234,6 +254,7 @@ def add_course_form_api(request):
     else:
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
+@roles_required(ADMINISTRATOR)
 @login_required   
 def add_subject_form_save(request):
     if request.method != "POST":
@@ -263,6 +284,7 @@ def add_subject_form_save(request):
                 messages.error(request, "FAILED TO ADD SUBJECT DETAILS - " + str(e))
             return HttpResponseRedirect("/add_subject")
     
+@roles_required(ADMINISTRATOR)
 @login_required 
 @csrf_protect
 @api_view(['POST'])
@@ -274,18 +296,21 @@ def add_course_form_api(request):
     else:
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@roles_required(ADMINISTRATOR)
 @login_required    
 def edit_staff(request,staff_id):  
     staff = get_object_or_404(Staff, admin=staff_id)
     courses = Courses.objects.all()
     return render(request,"hod_template/edit_staff_template.html",{"staff":staff,'courses':courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_student(request,student_id):  
     student = get_object_or_404(Students, admin=student_id)
     courses = Courses.objects.all()
     return render(request,"hod_template/edit_student_template.html",{"student":student, "courses":courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_subject(request,subject_id):
     subject=get_object_or_404(Subjects, id=subject_id)
@@ -293,11 +318,13 @@ def edit_subject(request,subject_id):
     staffs=CustomUser.objects.filter(user_type=2)
     return render(request,"hod_template/edit_subject_template.html",{"subject":subject,"staffs":staffs,"courses":courses})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_course(request,course_id):
     course=get_object_or_404(Courses, id=course_id)
     return render(request,"hod_template/edit_course_template.html",{"course":course})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_session(request, session_year_id):
     session_year = SessionYearModel.objects.get(id=session_year_id)
@@ -317,6 +344,7 @@ def edit_session(request, session_year_id):
     return render(request, 'hod_template/edit_session_template.html', {'session_year': session_year})
 
 
+@roles_required(ADMINISTRATOR)
 @csrf_protect
 @api_view(['PUT', 'POST'])
 def update_course(request, course_id):
@@ -331,15 +359,18 @@ def update_course(request, course_id):
         return Response(serializer.data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_session(request):
     return render(request,"hod_template/add_session_template.html")
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def manage_session(request):
     session = SessionYearModel.objects.all()
     return render(request,"hod_template/manage_session_template.html",{"sessionyearmodel":session})
 
+@roles_required(ADMINISTRATOR)
 @csrf_protect
 @api_view(['POST'])
 def add_session_form_api(request):
@@ -350,11 +381,13 @@ def add_session_form_api(request):
     else:
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_admin(request, admin_id):
     admin = get_object_or_404(AdminHOD, admin=admin_id)
     return render(request, "hod_template/edit_admin_template.html", {"admin": admin})
  
+@roles_required(ADMINISTRATOR)
 @login_required  
 def edit_admin_form(request):
     if request.method != 'POST':
@@ -387,6 +420,7 @@ def edit_admin_form(request):
             messages.error(request,"FAILED TO UPDATE THE DETAILS " +str(e))
             return HttpResponseRedirect("/edit_admin/"+str(admin_id))
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_staff_form(request):
     if request.method != 'POST':
@@ -421,6 +455,7 @@ def edit_staff_form(request):
             messages.error(request,"FAILED TO UPDATE THE DETAILS " +str(e))
             return HttpResponseRedirect("/edit_staff/"+staff_id) 
         
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_student_form(request):
     if request.method != 'POST':
@@ -474,6 +509,7 @@ def edit_student_form(request):
             messages.error(request,"FAILED TO UPDATE THE DETAILS "+str(e))
             return HttpResponseRedirect("/edit_student/"+student_id) 
         
+@roles_required(ADMINISTRATOR)
 @login_required   
 def edit_subject_form(request):
     if request.method != 'POST':
@@ -498,16 +534,19 @@ def edit_subject_form(request):
             messages.error(request,"FAILED TO UPDATE THE DETAILS "+str(e))
             return HttpResponseRedirect("/edit_subject/"+subject_id) 
 
+@roles_required(ADMINISTRATOR)
 @login_required        
 def replyto_staff_feedback(request):
     staff_feedback = FeedbackStaff.objects.all()
     return render(request,"hod_template/replyto_staff_feedback.html",{"staff_feedback":staff_feedback})  
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def replyto_student_feedback(request):
     student_feedback = FeedbackStudent.objects.all()
     return render(request,"hod_template/replyto_student_feedback.html",{"student_feedback":student_feedback})
  
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -524,6 +563,7 @@ def student_feedback_reply_msg(request):
         return HttpResponse("False")
     
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -539,16 +579,19 @@ def staff_feedback_reply_msg(request):
     except:
         return HttpResponse("False")
     
+@roles_required(ADMINISTRATOR)
 @login_required    
 def student_leave_status(request):
     leaves=StudentLeave.objects.all()
     return render(request,"hod_template/student_leave_status.html",{"leaves":leaves})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def staff_leave_status(request):
     leaves=StaffLeave.objects.all()
     return render(request,"hod_template/staff_leave_status.html",{"leaves":leaves})
   
+@roles_required(ADMINISTRATOR)
 @login_required  
 @require_POST
 def approve_student_leave(request,leave_id):
@@ -557,6 +600,7 @@ def approve_student_leave(request,leave_id):
     leave.save()
     return HttpResponseRedirect(reverse("student_leave_status"))
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 def disapprove_student_leave(request,leave_id):
@@ -565,6 +609,7 @@ def disapprove_student_leave(request,leave_id):
     leave.save()
     return HttpResponseRedirect(reverse("student_leave_status"))
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 def approve_staff_leave(request,leave_id):
@@ -573,6 +618,7 @@ def approve_staff_leave(request,leave_id):
     leave.save()
     return HttpResponseRedirect(reverse("staff_leave_status"))
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 def disapprove_staff_leave(request,leave_id):
@@ -581,12 +627,14 @@ def disapprove_staff_leave(request,leave_id):
     leave.save()
     return HttpResponseRedirect(reverse("staff_leave_status"))
  
+@roles_required(ADMINISTRATOR)
 @login_required   
 def hod_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     hod=AdminHOD.objects.get(admin=user)
     return render(request,"hod_template/hod_profile.html",{"user":user,"hod":hod})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def edit_hod_profile_form(request):
     if request.method!="POST":
@@ -618,12 +666,14 @@ def edit_hod_profile_form(request):
             messages.error(request, "FAILED TO UPDATE DETAILS - " +str(e))
             return HttpResponseRedirect(reverse("hod_edit_profile")) 
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def hod_edit_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     hod=AdminHOD.objects.get(admin=user)
     return render(request,"hod_template/hod_edit_profile.html" ,{"user":user,"hod":hod})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -647,11 +697,13 @@ def delete_course(request):
     #else:
         #return JsonResponse({'error': 'Invalid HTTP method'}, status=405)
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def delete_course_confirm(request,course_id):
     course=get_object_or_404(Courses, id=course_id)
     return render(request,"hod_template/delete_course_template.html",{"course":course})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -679,6 +731,7 @@ def delete_staff(request):
         return HttpResponseRedirect("/get_staff_list")
         #return JsonResponse({'message': str(e)}, status=500)
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def delete_staff_confirm(request,staff_id):
     staff = get_object_or_404(Staff, admin=staff_id)
@@ -686,6 +739,7 @@ def delete_staff_confirm(request,staff_id):
     return render(request,"hod_template/delete_staff_template.html",{"staff":staff,"courses":courses})
     
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -712,6 +766,7 @@ def delete_student(request):
         messages.error(request,"FAILED TO DELETE THE DETAILS " +str(e))
         return HttpResponseRedirect("/get_students_list")
     
+@roles_required(ADMINISTRATOR)
 @login_required
 def delete_student_confirm(request,student_id):
     student = get_object_or_404(Students, admin=student_id)
@@ -720,6 +775,7 @@ def delete_student_confirm(request,student_id):
     
 
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -745,12 +801,14 @@ def delete_subject(request):
     except Exception as e:
         return JsonResponse({'message': str(e)}, status=500)'''
     
+@roles_required(ADMINISTRATOR)
 @login_required
 def delete_subject_confirm(request,subject_id):
     subject = get_object_or_404(Subjects, id=subject_id)
     return render(request,"hod_template/delete_subject_template.html",{"subject":subject})
     
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -769,12 +827,14 @@ def delete_session(request):
             messages.error(request,"Session does not exist "+str(e))
             return HttpResponseRedirect("/manage_session")
     
+@roles_required(ADMINISTRATOR)
 @login_required
 def delete_session_confirm(request,session_id):
     session = get_object_or_404(SessionYearModel, id=session_id)
     return render(request,"hod_template/delete_session_template.html",{"session":session})
 
 
+@roles_required(ADMINISTRATOR)
 @login_required
 @require_POST
 @csrf_protect
@@ -797,11 +857,13 @@ def delete_admin_hod(request):
     messages.success(request, 'Admin deleted successfully.')
     return HttpResponseRedirect('/manage_admin')
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def delete_admin_hod_confirm(request,admin_id):
     admin_hod = get_object_or_404(AdminHOD, admin=admin_id)
     return render(request,"hod_template/delete_admin_template.html",{"admin_hod":admin_hod})
 
+@roles_required(ADMINISTRATOR)
 @login_required
 def add_staff_excel_dump_view(request):
     if request.method != "POST":
@@ -848,6 +910,7 @@ def add_staff_excel_dump_view(request):
             return HttpResponseRedirect("/add_staff")
 
 
+@roles_required(ADMINISTRATOR)
 @login_required(login_url='login')
 def add_student_excel_dump_view(request):
     if request.method != 'POST':

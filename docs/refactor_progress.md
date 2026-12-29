@@ -9,3 +9,7 @@
 - Protected deferred screens: `staff_take_attendance.html`, `staff_update_attendance.html`, `notification_template.html`; these will move with their required assets.
 - Candidate removals: empty `EditResultViewClass.py`, comment-only `trial_api.py`, abandoned extensionless `EditResultView`; none are migration dependencies or attendance/notification implementations.
 - Every subsequent checkpoint must remain runnable; no remote push is authorized.
+
+## Phase 1
+
+Explicit role decorators now protect business views independently of module locations; existing ownership, CSRF and inactive-account checks are retained. All 26 tests pass.

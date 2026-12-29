@@ -1,3 +1,4 @@
+from .permissions import roles_required, STUDENT
 from django.shortcuts import render
 from django.contrib import messages
 from django.http import HttpResponse, HttpResponseRedirect
@@ -14,10 +15,12 @@ from student_management_app.models import *
 from django.contrib.auth.decorators import login_required
 
 
+@roles_required(STUDENT)
 @login_required
 def student_home(request):
     return render(request,"student_template/student_home_template.html")
 
+@roles_required(STUDENT)
 @login_required
 def student_view_results(request):
     student = CustomUser.objects.get(id=request.user.id)
@@ -25,12 +28,14 @@ def student_view_results(request):
     
     return render(request, "student_template/student_view_results.html", {"student": student, "test_scores": test_scores})
 
+@roles_required(STUDENT)
 @login_required
 def student_apply_leave(request):
     student_obj = Students.objects.get(admin=request.user.id)
     leave_obj=StudentLeave.objects.filter(student=student_obj)
     return render(request,"student_template/student_apply_leave.html" ,{"leave_obj":leave_obj})
 
+@roles_required(STUDENT)
 @login_required
 def student_apply_leave_save(request):
     if request.method != "POST":
@@ -47,12 +52,14 @@ def student_apply_leave_save(request):
             messages.error(request, f"FAILED TO SEND LEAVE APPLICATION! - {str(e)}")
         return HttpResponseRedirect(reverse("student_apply_leave"))
 
+@roles_required(STUDENT)
 @login_required
 def student_feedback(request):
     student_obj=Students.objects.get(admin=request.user.id)
     feedback_obj=FeedbackStudent.objects.filter(student_id=student_obj)
     return render(request,"student_template/student_feedback.html" , {"feedback_obj":feedback_obj})
 
+@roles_required(STUDENT)
 @login_required
 def student_send_feedback_save(request):
     if request.method!="POST":
@@ -70,18 +77,21 @@ def student_send_feedback_save(request):
             messages.error(request, "FAILED TO SEND FEEDBACK - " , str(e) )
             return HttpResponseRedirect(reverse("student_feedback"))
         
+@roles_required(STUDENT)
 @login_required      
 def student_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     student=Students.objects.get(admin=user)
     return render(request,"student_template/student_profile.html" ,{"user":user,"student":student})
 
+@roles_required(STUDENT)
 @login_required
 def student_edit_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     student=Students.objects.get(admin=user)
     return render(request,"student_template/student_edit_profile.html",{"user":user,"student":student})
 
+@roles_required(STUDENT)
 @login_required
 @require_POST
 def student_profile_save(request):
@@ -113,6 +123,7 @@ def student_profile_save(request):
 edit_student_profile_save = student_profile_save
 
 
+@roles_required(STUDENT)
 @login_required
 def cie_schedule(request):
     subjects = Subjects.objects.all()

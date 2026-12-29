@@ -1,3 +1,4 @@
+from .permissions import roles_required, FACULTY
 import json
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,11 +21,13 @@ from django.db import transaction
 #import xlrd
 from django.shortcuts import get_object_or_404
 
+@roles_required(FACULTY)
 @login_required
 def staff_home(request):
     return render(request,"staff_template/staff_home_template.html")
 
 
+@roles_required(FACULTY)
 @login_required
 def get_students(request):
     subject = get_object_or_404(Subjects, id=request.POST.get('subject'), staff_id=request.user)
@@ -34,6 +37,7 @@ def get_students(request):
 
 
 
+@roles_required(FACULTY)
 @login_required
 def staff_apply_leave_save(request: HttpRequest):
     if request.method != "POST":
@@ -59,6 +63,7 @@ def staff_apply_leave_save(request: HttpRequest):
             return HttpResponseRedirect(reverse("staff_apply_leave"))
  
      
+@roles_required(FACULTY)
 @login_required   
 def staff_send_feedback_save(request):
     if request.method != "POST":
@@ -82,6 +87,7 @@ def staff_send_feedback_save(request):
             return HttpResponseRedirect(reverse("staff_feedback"))
     
 
+@roles_required(FACULTY)
 @login_required
 def staff_apply_leave(request):
     staff_obj = Staff.objects.get(admin=request.user.id)
@@ -89,6 +95,7 @@ def staff_apply_leave(request):
     return render(request,"staff_template/staff_apply_leave.html",{"leave_data":leave_data})
   
   
+@roles_required(FACULTY)
 @login_required   
 def staff_feedback(request):
     staff_obj = Staff.objects.get(admin=request.user.id)
@@ -96,12 +103,14 @@ def staff_feedback(request):
     return render(request,"staff_template/staff_feedback.html",{"feedback_obj":feedback_obj})
 
 
+@roles_required(FACULTY)
 @login_required
 def get_test_details(request):
     departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
     return render(request,"staff_template/get_test_details_template.html",{"departments":departments})
 
 
+@roles_required(FACULTY)
 @login_required
 def staff_view_test_details(request):
     department = request.POST.get('department')
@@ -110,6 +119,7 @@ def staff_view_test_details(request):
     return render(request, "staff_template/view_test_details.html", {"tests": tests})
 
 
+@roles_required(FACULTY)
 @login_required
 def staff_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
@@ -117,6 +127,7 @@ def staff_profile(request):
     return render(request,"staff_template/staff_profile.html",{"user":user,"staff":staff})
 
 
+@roles_required(FACULTY)
 @login_required
 def staff_profile_save(request):
     if request.method!="POST":
@@ -146,6 +157,7 @@ def staff_profile_save(request):
             return HttpResponseRedirect(reverse("staff_profile"))   
 
 
+@roles_required(FACULTY)
 @login_required
 def staff_edit_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
@@ -153,6 +165,7 @@ def staff_edit_profile(request):
     return render(request,"staff_template/staff_edit_profile.html",{"user":user,"staff":staff})      
 
 
+@roles_required(FACULTY)
 @login_required
 @require_POST
 def excel_dump_view(request):
@@ -205,12 +218,14 @@ def excel_dump_view(request):
         return render(request, "staff_template/add_results_template.html")
 
 
+@roles_required(FACULTY)
 @login_required
 def add_results(request):
     subjects = Subjects.objects.filter(staff_id=request.user)
     return render(request,"staff_template/add_results_template.html",{"subjects":subjects})
 
 
+@roles_required(FACULTY)
 @login_required
 def add_testdetails_form_save(request):
     if request.method != "POST":
@@ -242,6 +257,7 @@ def add_testdetails_form_save(request):
             return HttpResponseRedirect("/add_results")
      
         
+@roles_required(FACULTY)
 @login_required
 def filter_for_edit_results(request):
     departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
@@ -249,6 +265,7 @@ def filter_for_edit_results(request):
     return render(request,"staff_template/filter_for_edit_results.html",{"departments":departments,"subcodes":subcodes})
    
     
+@roles_required(FACULTY)
 @login_required
 def staff_manage_testscore(request):
     department = request.POST.get('department')
@@ -257,12 +274,14 @@ def staff_manage_testscore(request):
     return render(request,"staff_template/staff_manage_testscore.html",{"tests":tests})
     
     
+@roles_required(FACULTY)
 @login_required
 def edit_testdetails_form(request):
     test = TestDetails.objects.filter(subject_code__staff_id=request.user)
     return render(request,"staff_template/edit_testdetails.html" ,{"test":test})
 
 
+@roles_required(FACULTY)
 @login_required
 def edit_testdetails(request, testdetails_id):
     testdetails = get_object_or_404(TestDetails, id=testdetails_id, subject_code__staff_id=request.user)
@@ -295,12 +314,14 @@ def edit_testdetails(request, testdetails_id):
         return render(request, "staff_template/edit_testdetails.html", {"testdetails": testdetails})
     
     
+@roles_required(FACULTY)
 @login_required
 def edit_testscores_form(request):
     test = TestScores.objects.filter(subject_code__staff_id=request.user)
     return render(request,"staff_template/edit_testscores.html" ,{"test":test})
 
 
+@roles_required(FACULTY)
 @login_required
 def edit_testscores(request, testscores_id):
     testscores = get_object_or_404(TestScores, id=testscores_id, subject_code__staff_id=request.user)
