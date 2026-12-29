@@ -8,7 +8,8 @@ from django.urls import reverse, resolve
 from django.contrib.messages import get_messages
 from ..models import (CustomUser, Courses, Staff, Students, AdminHOD, Subjects,
                      SessionYearModel, TestScores, TestDetails, StudentLeave, StaffLeave)
-from ..serializers import CustomUserSerializer
+from ..services.people import save_person
+from ..forms import AccountForm
 from ..forms import ScoreForm
 
 from . import PortalTestCase

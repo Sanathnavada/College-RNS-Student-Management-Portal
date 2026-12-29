@@ -90,3 +90,37 @@ class AssessmentScheduleForm(forms.ModelForm):
         if all(dates) and dates != sorted(dates):
             raise forms.ValidationError('Assessment dates must be in chronological order.')
         return values
+
+
+class DepartmentForm(forms.ModelForm):
+    class Meta:
+        model = Courses
+        fields = ('course_name',)
+        labels = {'course_name':'Department name'}
+
+class AcademicYearForm(forms.ModelForm):
+    class Meta:
+        model = SessionYearModel
+        fields = ('session_start_year','session_end_year')
+        widgets = {name:forms.DateInput(attrs={'type':'date'}) for name in fields}
+    def clean(self):
+        data = super().clean()
+        if data.get('session_start_year') and data.get('session_end_year') and data['session_start_year'] >= data['session_end_year']:
+            raise forms.ValidationError('The academic year must end after its start date.')
+        return data
+
+class SubjectForm(forms.ModelForm):
+    class Meta:
+        model = Subjects
+        fields = ('subject_name','subject_code','course_id','staff_id','sem')
+        labels = {'course_id':'Department','staff_id':'Faculty','sem':'Semester'}
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields['staff_id'].queryset = CustomUser.objects.filter(user_type='2')
+
+class LeaveApplicationForm(forms.Form):
+    leave_date = forms.DateField()
+    reason = forms.CharField(max_length=2000, widget=forms.Textarea)
+
+class FeedbackForm(forms.Form):
+    message = forms.CharField(max_length=4000, widget=forms.Textarea)

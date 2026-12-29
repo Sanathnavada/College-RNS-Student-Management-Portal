@@ -21,3 +21,7 @@ Role modules have been extracted into six feature modules; shadowed definitions 
 ## Phase 3: imports
 
 A shared openpyxl importer now validates headers, workbook sizes, row limits, ownership, scores and all-or-nothing writes. Sample generation and real-workbook tests no longer need pandas/numpy. The existing 26 tests pass.
+
+## Phase 3: academics, leave and feedback
+
+Academic forms now use Django validation; the three legacy JSON endpoints retain status/payload contracts without DRF. Leave and feedback use shared role-scoped helpers. Existing workflows and all 26 regression tests pass.

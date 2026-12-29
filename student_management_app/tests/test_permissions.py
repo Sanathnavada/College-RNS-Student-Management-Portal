@@ -8,7 +8,8 @@ from django.urls import reverse, resolve
 from django.contrib.messages import get_messages
 from ..models import (CustomUser, Courses, Staff, Students, AdminHOD, Subjects,
                      SessionYearModel, TestScores, TestDetails, StudentLeave, StaffLeave)
-from ..serializers import CustomUserSerializer
+from ..services.people import save_person
+from ..forms import AccountForm
 from ..forms import ScoreForm
 
 from . import PortalTestCase
@@ -29,16 +30,15 @@ class PermissionTests(PortalTestCase):
         self.assertIsNone(authenticate(username=self.teacher.email, password='CollegeDemo123!'))
         self.assertIsNone(authenticate(username='', password='CollegeDemo123!'))
 
-    def test_serializer_hashes_password_and_does_not_expose_it(self):
-        serializer = CustomUserSerializer(self.student, data={'password': 'ChangedPassword123!'}, partial=True)
-        self.assertTrue(serializer.is_valid(), serializer.errors)
-        user = serializer.save()
+    def test_account_operation_hashes_password_and_keeps_blank_password(self):
+        values={'username':self.student.username,'email':self.student.email,'password':'ChangedPassword123!','first_name':'Updated'}
+        user,_=save_person(values,role='3',user=self.student)
         self.assertTrue(user.check_password('ChangedPassword123!'))
-        self.assertNotIn('password', serializer.data)
-        encoded = user.password
-        serializer = CustomUserSerializer(user, data={'first_name': 'Updated'}, partial=True)
-        self.assertTrue(serializer.is_valid(), serializer.errors)
-        self.assertEqual(serializer.save().password, encoded)
+        encoded=user.password
+        values['password']=''
+        user,_=save_person(values,role='3',user=user)
+        self.assertEqual(user.password,encoded)
+        self.assertNotIn(encoded,AccountForm(instance=user).as_p())
 
     def test_staff_can_edit_own_scores_but_not_another_subject(self):
         client = self.login_as(self.teacher)

@@ -1,116 +1,50 @@
+"""Role-scoped feedback histories and protected administrator replies."""
 from django.contrib import messages
-
-from django.contrib.auth.decorators import login_required
-
-from django.http import HttpResponse, HttpResponseRedirect
-
-from django.shortcuts import get_object_or_404, render
-
-from django.urls import reverse
-
-from django.views.decorators.csrf import csrf_protect
-
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404,render,redirect
 from django.views.decorators.http import require_POST
+from ..models import Students,Staff,FeedbackStudent,FeedbackStaff
+from ..forms import FeedbackForm
+from ..permissions import roles_required,ADMINISTRATOR,FACULTY,STUDENT
 
-from ..permissions import roles_required, ADMINISTRATOR, FACULTY, STUDENT
-
-from ..models import Staff, Students, FeedbackStudent, FeedbackStaff
-
-@roles_required(ADMINISTRATOR)
-@login_required        
-def replyto_staff_feedback(request):
-    staff_feedback = FeedbackStaff.objects.all()
-    return render(request,"hod_template/replyto_staff_feedback.html",{"staff_feedback":staff_feedback})  
-
-@roles_required(ADMINISTRATOR)
-@login_required
-def replyto_student_feedback(request):
-    student_feedback = FeedbackStudent.objects.all()
-    return render(request,"hod_template/replyto_student_feedback.html",{"student_feedback":student_feedback})
-
-@roles_required(ADMINISTRATOR)
-@login_required
-@require_POST
-@csrf_protect
-def student_feedback_reply_msg(request):
-    feedback_id = request.POST.get("id")
-    feedback_message=request.POST.get("message")
-
-    try:
-        feedback=FeedbackStudent.objects.get(id=feedback_id)
-        feedback.feedback_reply=feedback_message
-        feedback.save()
-        return HttpResponse("True")
-    except:
-        return HttpResponse("False")
-
-@roles_required(ADMINISTRATOR)
-@login_required
-@require_POST
-@csrf_protect
-def staff_feedback_reply_msg(request):
-    feedback_id=request.POST.get("id")
-    feedback_message=request.POST.get("message")
-
-    try:
-        feedback=FeedbackStaff.objects.get(id=feedback_id)
-        feedback.feedback_reply=feedback_message
-        feedback.save()
-        return HttpResponse("True")
-    except:
-        return HttpResponse("False")
-
-@roles_required(FACULTY)
-@login_required   
-def staff_send_feedback_save(request):
-    if request.method != "POST":
-        return HttpResponseRedirect(reverse("staff_feedback"))
-    else:
-        feedback_msg = request.POST.get("feedback_msg")
-        print(f"request.user.id: {request.user.id}")
-        staff_obj = get_object_or_404(Staff, admin=request.user.id)
-        print(f"staff_obj: {staff_obj}")
-        try:
-            feedback = FeedbackStaff(
-                staff_id=staff_obj,
-                feedback=feedback_msg,
-                feedback_reply=""  
-            )
-            feedback.save()
-            messages.success(request, "FEEDBACK SUCCESSFULY SENT!")
-            return HttpResponseRedirect(reverse("staff_feedback"))
-        except Exception as e:
-            messages.error(request, f"FAILED TO SEND FEEDBACK - {str(e)}")
-            return HttpResponseRedirect(reverse("staff_feedback"))
-
-@roles_required(FACULTY)
-@login_required   
-def staff_feedback(request):
-    staff_obj = Staff.objects.get(admin=request.user.id)
-    feedback_obj = FeedbackStaff.objects.filter(staff_id=staff_obj)
-    return render(request,"staff_template/staff_feedback.html",{"feedback_obj":feedback_obj})
+def _feedback(request,role,save=False):
+    profile_type,model,relation,prefix=(Students,FeedbackStudent,'student_id','student') if role==STUDENT else (Staff,FeedbackStaff,'staff_id','staff')
+    profile=get_object_or_404(profile_type,admin=request.user)
+    if save:
+        form=FeedbackForm({'message':request.POST.get('feedback_msg')})
+        if form.is_valid():
+            model.objects.create(**{relation:profile},feedback=form.cleaned_data['message'],feedback_reply='')
+            messages.success(request,'Feedback submitted.')
+        else: messages.error(request,form.errors.as_text())
+        return redirect(prefix+'_feedback')
+    return render(request,prefix+'_template/'+prefix+'_feedback.html',{'feedback_obj':model.objects.filter(**{relation:profile}).order_by('-id')})
 
 @roles_required(STUDENT)
-@login_required
-def student_feedback(request):
-    student_obj=Students.objects.get(admin=request.user.id)
-    feedback_obj=FeedbackStudent.objects.filter(student_id=student_obj)
-    return render(request,"student_template/student_feedback.html" , {"feedback_obj":feedback_obj})
-
+def student_feedback(request): return _feedback(request,STUDENT)
 @roles_required(STUDENT)
-@login_required
-def student_send_feedback_save(request):
-    if request.method!="POST":
-        return HttpResponseRedirect(reverse("student_feedback"))
-    else:
-        feedback_msg=request.POST.get("feedback_msg")
+@require_POST
+def student_send_feedback_save(request): return _feedback(request,STUDENT,True)
+@roles_required(FACULTY)
+def staff_feedback(request): return _feedback(request,FACULTY)
+@roles_required(FACULTY)
+@require_POST
+def staff_send_feedback_save(request): return _feedback(request,FACULTY,True)
+@roles_required(ADMINISTRATOR)
+def replyto_student_feedback(request): return render(request,'hod_template/replyto_student_feedback.html',{'student_feedback':FeedbackStudent.objects.select_related('student_id__admin').all()})
+@roles_required(ADMINISTRATOR)
+def replyto_staff_feedback(request): return render(request,'hod_template/replyto_staff_feedback.html',{'staff_feedback':FeedbackStaff.objects.select_related('staff_id__admin').all()})
 
-        student_obj=Students.objects.get(admin=request.user.id)
-        try:
-            feedback=FeedbackStudent(student_id=student_obj,feedback=feedback_msg,feedback_reply="")
-            feedback.save()
-            messages.success(request, "FEEDBACK SENT SUCCESSFULY")
-            return HttpResponseRedirect(reverse("student_feedback"))
-        except Exception as e:
-            messages.error(request, "FAILED TO SEND FEEDBACK - " , str(e) )
-            return HttpResponseRedirect(reverse("student_feedback"))
+def _reply(request,model):
+    form=FeedbackForm({'message':request.POST.get('message')})
+    if not form.is_valid(): return HttpResponse('False',status=400)
+    item=get_object_or_404(model,pk=request.POST.get('id'))
+    item.feedback_reply=form.cleaned_data['message']
+    item.save(update_fields=['feedback_reply'])
+    return HttpResponse('True')
+
+@roles_required(ADMINISTRATOR)
+@require_POST
+def student_feedback_reply_msg(request): return _reply(request,FeedbackStudent)
+@roles_required(ADMINISTRATOR)
+@require_POST
+def staff_feedback_reply_msg(request): return _reply(request,FeedbackStaff)
