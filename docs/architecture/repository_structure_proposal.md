@@ -3,6 +3,8 @@
 Status: approved direction. Structural implementation has not started; it will proceed in small, verified commits.
 Updated: 29 December 2026.
 
+Detailed execution plan: [repository_cleanup_implementation_plan.md](repository_cleanup_implementation_plan.md).
+
 ## Direction
 
 Keep the existing Django application and RNSIT interface. Make the repository smaller, easier to understand, and easier to change. Use one Django app, ordinary Django forms and ORM queries, and a handful of modules organized by feature.
@@ -46,7 +48,9 @@ rnsit-student-portal/
 |   |-- forms.py
 |   |-- backends.py
 |   |-- permissions.py
-|   |-- services.py               # genuinely shared writes/import logic
+|   |-- services/
+|   |   |-- people.py              # shared account/profile transactions
+|   |   `-- imports.py             # explicit workbook operations
 |   |-- urls.py
 |   |
 |   |-- views/
@@ -59,16 +63,21 @@ rnsit-student-portal/
 |   |
 |   |-- management/commands/seed_demo.py
 |   |-- migrations/               # existing history preserved
-|   |-- tests/                    # existing tests grouped by responsibility
+|   |-- tests/
+|   |   |-- test_permissions.py
+|   |   |-- test_workflows.py
+|   |   `-- test_demo.py
 |   |-- templates/portal/
 |   |   |-- base.html
-|   |   |-- components/
+|   |   |-- shared/
 |   |   |-- auth/
 |   |   |-- people/
 |   |   |-- academics/
 |   |   |-- assessments/
 |   |   |-- leave/
-|   |   `-- feedback/
+|   |   |-- feedback/
+|   |   |-- attendance/            # retained existing screens
+|   |   `-- notifications/         # retained existing screens
 |   `-- static/portal/
 |       |-- css/
 |       |-- js/
@@ -98,12 +107,16 @@ The repository slug is a suggested local/project name, not a requirement to rena
 6. **Templates:** one base layout, shared navigation/messages/form fragments, and feature-oriented page folders.
 7. **Setup and documentation:** retain the two one-command platform entry points and the `seed_demo` command. Put installation, credentials and walkthrough in the README; keep only durable technical information in docs.
 
-Shared operations belong in `services.py` only when they involve repeated transactional behavior or multiple related model writes. Straightforward view queries can remain in views. Do not add an abstraction merely to reduce a few similar lines.
+Shared operations belong in the two focused service modules only when they involve repeated transactional behavior or multiple related model writes. Straightforward view queries can remain in views. Do not add an abstraction merely to reduce a few similar lines.
+
+## Explicit retention decisions
+
+Preserve all 41 existing numbered migration files and their dependency graph. Do not squash, delete or reset migration history. Preserve attendance and notification models, tables, partial handlers, templates and required assets, including currently unused material; completion of those features is deferred. These exceptions override generic unused-code removal below.
 
 ## What to remove or reduce
 
 - Shadowed duplicate functions and duplicate routes, after confirming which behavior callers use.
-- Empty modules, comment-only experimental files, extensionless abandoned Python, and unreachable templates after a reference check.
+- Empty modules, comment-only experimental files, extensionless abandoned Python, and unreachable non-deferred templates after a reference check. Retained attendance/notification material is excluded.
 - Old role-specific layout copies after every active page uses the shared layout.
 - Duplicate collected static output, unused vendor packages, old demo artwork and unreferenced image variants. Preserve required vendor files, fonts, relative asset references and licenses.
 - Wildcard imports, debug prints, unused imports and commented-out experiments.

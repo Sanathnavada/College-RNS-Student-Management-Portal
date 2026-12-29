@@ -1,0 +1,11 @@
+# Refactor checkpoints
+
+## Phase 0: recovery baseline
+
+- Baseline: `5d4cecd`; working branch `refactor/repository-cleanup`.
+- Consistent SQLite backup and data/schema fingerprints are ignored under `var/refactor_baseline`.
+- `migration_manifest.json` records all 41 original migration sources; no migration changes are permitted.
+- Attendance models, notification models, their templates, and the wired classroom-roster handler are retained. Their incomplete screens remain deferred and are not added to navigation.
+- Protected deferred screens: `staff_take_attendance.html`, `staff_update_attendance.html`, `notification_template.html`; these will move with their required assets.
+- Candidate removals: empty `EditResultViewClass.py`, comment-only `trial_api.py`, abandoned extensionless `EditResultView`; none are migration dependencies or attendance/notification implementations.
+- Every subsequent checkpoint must remain runnable; no remote push is authorized.
