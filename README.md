@@ -136,3 +136,12 @@ bash scripts/check_container.sh
 ```
 
 This builds the image, creates a private disposable PostgreSQL service, applies the preserved migrations, runs the full test suite, and checks Gunicorn, static files, trusted hosts, HTTPS/CSRF logins, non-root execution and build-context exclusions. Its test data, containers and network are removed on exit. It never reads the real deployment database credentials.
+
+
+After deployment, check the actual hosted site as well:
+
+```bash
+python scripts/check_live_site.py https://collegemanagement.onrender.com
+```
+
+The live checker verifies assets and submits an intentionally nonexistent account through the real HTTPS/CSRF login flow. It fails on a server/database error even when the homepage returns 200. It does not create records or use real credentials; it is a smoke test, not a substitute for authenticated role workflows. Request exceptions are sent to the hosting logs with DEBUG disabled, so failed requests can be diagnosed without exposing tracebacks in the browser.
