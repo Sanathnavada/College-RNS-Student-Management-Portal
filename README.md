@@ -96,3 +96,13 @@ Attendance and notifications remain preserved, incomplete work; they are not exp
 ```
 
 The script walks project directories from the bottom up and removes only empty directories, including parents left empty by removing their children. It never follows symlinks/junctions or enters Git, environments, IDE settings, dependency folders, or `var/`. Python package marker files count as content. The current `.venv/` depends on the managed Python under `.python/`; keep both. Old `env/`, `.bootstrap/` and caches are disposable once no process uses them.
+
+## Render startup entry point
+
+The Render start command for this package structure is:
+
+```bash
+gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+Gunicorn is included in the unified requirements for Unix deployments and skipped on Windows. A `gunicorn: command not found` error means the deployment must rebuild with this dependency installed. This entry point alone does not configure production database storage, secret keys, allowed hosts, or static serving; the current local/demo settings still need deployment configuration before a hosted release is considered verified.
