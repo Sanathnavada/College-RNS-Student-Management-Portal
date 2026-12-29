@@ -1,40 +1,36 @@
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-
 from django.contrib.auth import authenticate, login, logout
-
+from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseRedirect
-
-from django.shortcuts import render, redirect
-
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-def showloginpage(request):
-    return render(request,"portal/auth/login.html")
 
-def doLogin(request):
-    if request.method != 'POST':
-        return HttpResponse("<h2>Method not allowed</h2>")
-    else:
-        user = authenticate(request,username=request.POST.get("email"),password = request.POST.get("password"))
-        if user!=None:
-            login(request,user)
-            if user.user_type=="1":
-                return redirect('portal:profile')
-            elif user.user_type=="2":
-                return redirect('portal:profile')
-            else:
-                return redirect('portal:profile')
-        else:
-            messages.error(request,"Invalid Login Credentials")
-            return HttpResponseRedirect("/")
+def show_login(request):
+    return render(request, "portal/auth/login.html")
+
+
+def login_submit(request):
+    if request.method != "POST":
+        return HttpResponse("<h2>Method not allowed</h2>", status=405)
+    user = authenticate(
+        request,
+        username=request.POST.get("email"),
+        password=request.POST.get("password"),
+    )
+    if user is None:
+        messages.error(request, "Invalid Login Credentials")
+        return redirect("show_login")
+    login(request, user)
+    return redirect("portal:profile")
+
 
 @login_required
-def getuserdetails(request):
-    if request.user!=None:
-        return HttpResponse("User : "+request.user.email + " usertype : " + request.user.user_type)
-    else:
-        return HttpResponse("Please Login First")
+def user_details(request):
+    return HttpResponse(
+        f"User : {request.user.email} usertype : {request.user.user_type}"
+    )
+
 
 @login_required
 @require_POST
@@ -44,4 +40,4 @@ def logout_user(request):
 
 
 def login_view(request):
-    return doLogin(request) if request.method=='POST' else showloginpage(request)
+    return login_submit(request) if request.method == "POST" else show_login(request)

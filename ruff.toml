@@ -1,0 +1,4 @@
+extend-exclude = ["migrations"]
+
+[lint]
+select = ["F401", "F811", "F821"]

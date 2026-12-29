@@ -2,7 +2,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RNSIT | Sign in</title><link rel="stylesheet" href="{% static 'portal/css/portal.css' %}"></head>
 <body class="login-page"><main class="login-shell">
 <section class="login-story">
-  <a href="/" class="login-brand rns-login-brand"><img src="{% static 'portal/images/rns-logo-hd.webp' %}" alt="RNS Institute of Technology"></a>
+  <a href="{% url 'portal:login' %}" class="login-brand rns-login-brand"><img src="{% static 'portal/images/rns-logo-hd.webp' %}" alt="RNS Institute of Technology"></a>
   <div class="login-story-content"><h1>Student Management Portal</h1><p class="institute-location">Bengaluru</p><div class="rns-campus-photo"><img class="rns-campus-main" src="{% static 'portal/images/rns-campus-hd.jpeg' %}" alt="Academic building at RNS Institute of Technology" width="930" height="625"></div><p>Academic records, CIE results, leave applications and faculty services.</p></div>
 
 </section>

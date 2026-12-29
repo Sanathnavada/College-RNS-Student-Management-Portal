@@ -3,23 +3,25 @@ from ...services.imports import write_workbook
 """Non-destructive, repeatable synthetic data for the local RNSIT demo."""
 from datetime import date
 from pathlib import Path
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+
 from portal.models import (
-    CustomUser,
-    Courses,
-    SessionYearModel,
     AdminHOD,
+    Courses,
+    CustomUser,
+    FeedbackStaff,
+    FeedbackStudent,
+    SessionYearModel,
     Staff,
+    StaffLeave,
+    StudentLeave,
     Students,
     Subjects,
     TestDetails,
     TestScores,
-    StudentLeave,
-    StaffLeave,
-    FeedbackStudent,
-    FeedbackStaff,
 )
 
 PASSWORD = "RnsDemo123!"

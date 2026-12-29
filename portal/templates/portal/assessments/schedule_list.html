@@ -36,7 +36,7 @@
                                     <td>{{test.test1_date}}</td>
                                     <td>{{test.test2_date}}</td>
                                     <td>{{test.test3_date}}</td>
-                                    <th><a href = "/edit_testdetails/{{test.id}}/"class="btn btn-success">Edit</a></th>
+                                    <th><a href = "{% url 'portal:schedule_update' testdetails_id=test.id %}"class="btn btn-success">Edit</a></th>
                                 </tr>
                                 {% endfor %}
                                     

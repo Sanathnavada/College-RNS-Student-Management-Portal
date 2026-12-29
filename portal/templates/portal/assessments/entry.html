@@ -4,7 +4,7 @@
 Add Results
 {% endblock page_title %}
 {% block main_content %}
-{% include 'portal/shared/messages.html' %}<section class="content form-page"><div class="form-methods" role="tablist" aria-label="Entry method"><button type="button" id="entry-tab" role="tab" aria-controls="entry-panel" aria-selected="true" tabindex="0">Test schedule</button><button type="button" id="import-tab" role="tab" aria-controls="import-panel" aria-selected="false" tabindex="-1">Import marks</button></div><div id="entry-panel" class="entry-panel" role="tabpanel" aria-labelledby="entry-tab"><div class="card card-primary"><div class="card-header"><h2 class="card-title">Assessment schedule</h2></div><form class="structured-form" role="form" action="/add_testdetails_form_save" method="post">
+{% include 'portal/shared/messages.html' %}<section class="content form-page"><div class="form-methods" role="tablist" aria-label="Entry method"><button type="button" id="entry-tab" role="tab" aria-controls="entry-panel" aria-selected="true" tabindex="0">Test schedule</button><button type="button" id="import-tab" role="tab" aria-controls="import-panel" aria-selected="false" tabindex="-1">Import marks</button></div><div id="entry-panel" class="entry-panel" role="tabpanel" aria-labelledby="entry-tab"><div class="card card-primary"><div class="card-header"><h2 class="card-title">Assessment schedule</h2></div><form class="structured-form" role="form" action="{% url 'portal:schedule_create' %}" method="post">
 {% csrf_token %}
 <div class="card-body"><fieldset class="form-section"><legend>Assessment details</legend><div class="form-grid"><div class="form-group">
                 <label>Subject Code</label>
