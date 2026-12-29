@@ -17,22 +17,22 @@ def _feedback(request,role,save=False):
             messages.success(request,'Feedback submitted.')
         else: messages.error(request,form.errors.as_text())
         return redirect(prefix+'_feedback')
-    return render(request,prefix+'_template/'+prefix+'_feedback.html',{'feedback_obj':model.objects.filter(**{relation:profile}).order_by('-id')})
+    return render(request,'portal/feedback/'+prefix+'_feedback.html',{'feedback_obj':model.objects.filter(**{relation:profile}).order_by('-id')})
 
 @roles_required(STUDENT)
-def student_feedback(request): return _feedback(request,STUDENT)
+def student_feedback(request): return _feedback(request,STUDENT,request.method=='POST')
 @roles_required(STUDENT)
 @require_POST
 def student_send_feedback_save(request): return _feedback(request,STUDENT,True)
 @roles_required(FACULTY)
-def staff_feedback(request): return _feedback(request,FACULTY)
+def staff_feedback(request): return _feedback(request,FACULTY,request.method=='POST')
 @roles_required(FACULTY)
 @require_POST
 def staff_send_feedback_save(request): return _feedback(request,FACULTY,True)
 @roles_required(ADMINISTRATOR)
-def replyto_student_feedback(request): return render(request,'hod_template/replyto_student_feedback.html',{'student_feedback':FeedbackStudent.objects.select_related('student_id__admin').all()})
+def replyto_student_feedback(request): return render(request,'portal/feedback/replyto_student_feedback.html',{'student_feedback':FeedbackStudent.objects.select_related('student_id__admin').all()})
 @roles_required(ADMINISTRATOR)
-def replyto_staff_feedback(request): return render(request,'hod_template/replyto_staff_feedback.html',{'staff_feedback':FeedbackStaff.objects.select_related('staff_id__admin').all()})
+def replyto_staff_feedback(request): return render(request,'portal/feedback/replyto_staff_feedback.html',{'staff_feedback':FeedbackStaff.objects.select_related('staff_id__admin').all()})
 
 def _reply(request,model):
     form=FeedbackForm({'message':request.POST.get('message')})

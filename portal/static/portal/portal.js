@@ -88,10 +88,10 @@
       const row = table.insertRow(); const cell = row.insertCell();
       cell.colSpan = Math.max(1, table.querySelectorAll('tr:first-child th').length);
       cell.className = 'empty-cell';
-      cell.innerHTML = '<span class="empty-icon" aria-hidden="true">◇</span><strong class="empty-title">Nothing here yet</strong><span>Records will appear here when they are added or match your selection.</span>';
+      cell.innerHTML = '<span class="empty-icon" aria-hidden="true">â—‡</span><strong class="empty-title">Nothing here yet</strong><span>Records will appear here when they are added or match your selection.</span>';
     }
     if (matchMedia('(max-width: 800px)').matches && table.scrollWidth > wrapper.clientWidth) {
-      const hint = document.createElement('p'); hint.className = 'table-hint'; hint.textContent = 'Swipe horizontally to see all columns →'; wrapper.after(hint);
+      const hint = document.createElement('p'); hint.className = 'table-hint'; hint.textContent = 'Swipe horizontally to see all columns â†’'; wrapper.after(hint);
     }
   });
   document.querySelectorAll('.campus-app .form-group').forEach((group, index) => {
@@ -101,7 +101,7 @@
   });
   document.querySelectorAll('form').forEach(form => {
     const action = new URL(form.action, location.href).pathname;
-    if (/^\/delete_(course|staff|student|subject|session|admin)$/.test(action)) {
+    if (form.hasAttribute('data-confirm-delete') || /^\/delete_(course|staff|student|subject|session|admin)$/.test(action)) {
       const button = form.querySelector('[type=submit]');
       if (button) { button.textContent = 'Delete record'; button.classList.remove('btn-primary'); button.classList.add('btn-danger'); }
       form.addEventListener('submit', event => { if (!window.confirm('Delete this record? Related records may also be removed. This action cannot be undone.')) event.preventDefault(); });

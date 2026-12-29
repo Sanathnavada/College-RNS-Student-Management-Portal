@@ -165,7 +165,7 @@ class PermissionTests(PortalTestCase):
         leave = StudentLeave.objects.get(student__admin=self.student)
         response = self.login_as(self.admin).get('/student_leave_status')
         self.assertContains(response, 'Medical appointment')
-        self.assertContains(response, f'/approve_student_leave/{leave.pk}')
+        self.assertContains(response, reverse('portal:student_leave_approve',args=[leave.pk]))
 
     def test_course_api_requires_csrf_and_allows_valid_form(self):
         client = self.login_as(self.admin, csrf=True)

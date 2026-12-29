@@ -29,3 +29,7 @@ Academic forms now use Django validation; the three legacy JSON endpoints retain
 ## Phase 5: project/app packages
 
 Packages are now `config` and `portal`. The app label remains `student_management_app`; original migrations and model/table names are unchanged. Import-time MySQL patching and redundant login middleware are removed. Existing sessions may require one sign-in because the backend import path changed; passwords and accounts are preserved. The old default database path remains discoverable until the setup path migration is verified.
+
+## Phase 4
+
+Active navigation uses canonical resource routes and named URLs; legacy request paths remain adapters with unique names. People, academic and assessment lists now filter in place. Templates are namespaced and 29 superseded templates were removed after a reference-closure check. All attendance/notification templates remain. The removal ledger is reproducible from the previous commit; no migrations/models were removed.

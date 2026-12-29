@@ -255,3 +255,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .rns-sidebar-logo { background: white; padding: 7px 8px; border-radius: 2px; }
 .rns-campus-photo { max-width: 465px; }
 .rns-campus-main { aspect-ratio: auto; height: auto; object-fit: contain; }
+
+.directory-filters { display:flex; align-items:end; gap:14px; flex-wrap:wrap; max-width:960px; margin-bottom:20px; }
+.directory-filters .form-group { flex:1; min-width:180px; margin:0; }
+.directory-filters .form-control { min-height:38px; }
+.directory-filters .btn { min-height:38px; }

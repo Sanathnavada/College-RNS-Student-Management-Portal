@@ -1,0 +1,42 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+{% block page_title %}
+Add Results
+{% endblock page_title %}
+{% block main_content %}
+{% include 'portal/shared/messages.html' %}<section class="content form-page"><div class="form-methods" role="tablist" aria-label="Entry method"><button type="button" id="entry-tab" role="tab" aria-controls="entry-panel" aria-selected="true" tabindex="0">Test schedule</button><button type="button" id="import-tab" role="tab" aria-controls="import-panel" aria-selected="false" tabindex="-1">Import marks</button></div><div id="entry-panel" class="entry-panel" role="tabpanel" aria-labelledby="entry-tab"><div class="card card-primary"><div class="card-header"><h2 class="card-title">Assessment schedule</h2></div><form class="structured-form" role="form" action="/add_testdetails_form_save" method="post">
+{% csrf_token %}
+<div class="card-body"><fieldset class="form-section"><legend>Assessment details</legend><div class="form-grid"><div class="form-group">
+                <label>Subject Code</label>
+                <select class="form-control" name="subject_code">
+                    {% for subject in subjects %}
+                        <option value="{{subject.subject_code}}">{{subject.subject_code}}</option>
+                    {%endfor%}
+                </select>
+            </div>
+<div class="form-group">
+              <label>Semester</label>
+              <select class="form-control" name="semester">
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+                <option>5</option>
+                <option>6</option>
+                <option>7</option>
+                <option>8</option>
+               </select>
+            </div>
+<div class="form-group">
+              <label>IA 1 Date</label>
+              <input type="date" class="form-control" placeholder="Enter IA 1 Date" name="test1_date" required>
+            </div>
+<div class="form-group">
+              <label>IA 2 Date</label>
+              <input type="date" class="form-control" placeholder="Enter IA 2 Date" name="test2_date" required>
+            </div>
+<div class="form-group">
+              <label>IA 3 Date</label>
+              <input type="date" class="form-control" placeholder="Enter IAD3 Date " name="test3_date" required>
+            </div></div></fieldset></div><div class="card-footer"><button type="submit" class="btn btn-primary btn-block">Add Test Details</button></div></form></div></div><div id="import-panel" class="entry-panel" role="tabpanel" aria-labelledby="import-tab"><div class="card card-primary"><div class="card-header"><h2 class="card-title">Import marks</h2></div><form role="form" action="{% url 'portal:marks_import' %}" method="POST" enctype="multipart/form-data">{% csrf_token %}<div class="card-body import-body"><p>Upload one Excel workbook with one record per row. Name the worksheet <code>Sheet1</code>.</p><div class="form-group"><label for="import-workbook">Excel workbook (.xlsx)</label><input id="import-workbook" accept=".xlsx" required type="file" class="form-control" placeholder="Upload Excel File" name="file"></div><p class="field-hint">Use existing subject codes and student IDs. Marks must be within the configured limits.</p><details class="import-columns"><summary>View required column names</summary><div><code>subject_code</code><code>usn</code><code>test1</code><code>test2</code><code>test3</code><code>final</code><code>attendance</code></div></details></div><div class="card-footer"><button type="submit" class="btn btn-primary">Import workbook</button></div></form></div></div></section>
+{% endblock main_content %}

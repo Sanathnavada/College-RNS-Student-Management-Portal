@@ -17,22 +17,22 @@ def _application(request,role,save=False):
         else: messages.error(request,form.errors.as_text())
         return redirect(prefix+'_apply_leave')
     context={'leave_obj' if role==STUDENT else 'leave_data':model.objects.filter(**{relation:profile}).order_by('-id')}
-    return render(request,prefix+'_template/'+prefix+'_apply_leave.html',context)
+    return render(request,'portal/leave/'+prefix+'_apply_leave.html',context)
 
 @roles_required(STUDENT)
-def student_apply_leave(request): return _application(request,STUDENT)
+def student_apply_leave(request): return _application(request,STUDENT,request.method=='POST')
 @roles_required(STUDENT)
 @require_POST
 def student_apply_leave_save(request): return _application(request,STUDENT,True)
 @roles_required(FACULTY)
-def staff_apply_leave(request): return _application(request,FACULTY)
+def staff_apply_leave(request): return _application(request,FACULTY,request.method=='POST')
 @roles_required(FACULTY)
 @require_POST
 def staff_apply_leave_save(request): return _application(request,FACULTY,True)
 @roles_required(ADMINISTRATOR)
-def student_leave_status(request): return render(request,'hod_template/student_leave_status.html',{'leaves':StudentLeave.objects.select_related('student__admin').all()})
+def student_leave_status(request): return render(request,'portal/leave/student_leave_status.html',{'leaves':StudentLeave.objects.select_related('student__admin').all()})
 @roles_required(ADMINISTRATOR)
-def staff_leave_status(request): return render(request,'hod_template/staff_leave_status.html',{'leaves':StaffLeave.objects.select_related('staff_id__admin').all()})
+def staff_leave_status(request): return render(request,'portal/leave/staff_leave_status.html',{'leaves':StaffLeave.objects.select_related('staff_id__admin').all()})
 
 def _decide(model,pk,status,destination):
     record=get_object_or_404(model,pk=pk)

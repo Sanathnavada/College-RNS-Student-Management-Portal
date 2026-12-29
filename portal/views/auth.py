@@ -5,12 +5,12 @@ from django.contrib.auth import authenticate, login, logout
 
 from django.http import HttpResponse, HttpResponseRedirect
 
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 from django.views.decorators.http import require_POST
 
 def showloginpage(request):
-    return render(request,"main_login.html")
+    return render(request,"portal/auth/login.html")
 
 def doLogin(request):
     if request.method != 'POST':
@@ -20,11 +20,11 @@ def doLogin(request):
         if user!=None:
             login(request,user)
             if user.user_type=="1":
-                return HttpResponseRedirect('admin_home')
+                return redirect('portal:profile')
             elif user.user_type=="2":
-                return HttpResponseRedirect('staff_home')
+                return redirect('portal:profile')
             else:
-                return HttpResponseRedirect('student_home')
+                return redirect('portal:profile')
         else:
             messages.error(request,"Invalid Login Credentials")
             return HttpResponseRedirect("/")
@@ -41,3 +41,7 @@ def getuserdetails(request):
 def logout_user(request):
     logout(request)
     return HttpResponseRedirect("/")
+
+
+def login_view(request):
+    return doLogin(request) if request.method=='POST' else showloginpage(request)

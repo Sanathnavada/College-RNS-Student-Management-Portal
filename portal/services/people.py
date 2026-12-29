@@ -26,6 +26,9 @@ def person_forms(data=None, *, role, user=None, self_service=False):
     if self_service:
         account.fields['username'].disabled = account.fields['email'].disabled = True
     detail = form_type(values, instance=profile)
+    if self_service:
+        for name in ('course_id','session_year_id','section','department'):
+            if name in detail.fields: detail.fields[name].disabled = True
     for form in (account, detail):
         for field in form.fields.values(): field.widget.attrs['class'] = 'form-control'
     return account, detail

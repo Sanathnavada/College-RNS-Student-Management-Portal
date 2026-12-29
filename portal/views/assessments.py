@@ -19,25 +19,22 @@ from ..permissions import roles_required, ADMINISTRATOR, FACULTY, STUDENT
 
 from ..models import CustomUser, Courses, Staff, Students, Subjects, TestDetails, TestScores
 
-from ..forms import ScoreForm
+from ..forms import ScoreForm, AssessmentScheduleForm
 
 
 
 
 
 @roles_required(FACULTY)
-@login_required
-def get_test_details(request):
-    departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
-    return render(request,"staff_template/get_test_details_template.html",{"departments":departments})
+def get_test_details(request): return staff_view_test_details(request)
 
 @roles_required(FACULTY)
-@login_required
 def staff_view_test_details(request):
-    department = request.POST.get('department')
-    semester = request.POST.get('semester')
-    tests = TestDetails.objects.filter(subject_code__staff_id=request.user, subject_code__course_id__course_name=department, semester=semester)
-    return render(request, "staff_template/view_test_details.html", {"tests": tests})
+    values=request.POST if request.method=='POST' else request.GET
+    rows=TestDetails.objects.filter(subject_code__staff_id=request.user).select_related('subject_code')
+    if values.get('department'): rows=rows.filter(subject_code__course_id__course_name=values['department'])
+    if values.get('semester'): rows=rows.filter(semester=values['semester'])
+    return render(request,'portal/assessments/schedule_list.html',{'tests':rows,'departments':Courses.objects.filter(subjects__staff_id=request.user).distinct(),'filters':values,'show_semester':True})
 
 @roles_required(FACULTY)
 @require_POST
@@ -53,97 +50,50 @@ def excel_dump_view(request):
 @login_required
 def add_results(request):
     subjects = Subjects.objects.filter(staff_id=request.user)
-    return render(request,"staff_template/add_results_template.html",{"subjects":subjects})
+    return render(request,"portal/assessments/entry.html",{"subjects":subjects})
 
 @roles_required(FACULTY)
-@login_required
+@require_POST
 def add_testdetails_form_save(request):
-    if request.method != "POST":
-        return HttpResponse("METHOD NOT ALLOWED")
-    else:
-        subject_code = request.POST.get("subject_code")
-        semester = request.POST.get("semester")
-        test1_date = request.POST.get("test1_date")
-        test2_date = request.POST.get("test2_date")
-        test3_date = request.POST.get("test3_date")
-        
-        get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
-        try:
-            with transaction.atomic():
-                subject = get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)  # Fetch the Subjects instance
-                testdetails = TestDetails.objects.create(
-                    subject_code=subject,  # Assign the Subjects instance
-                    semester=semester,
-                    test1_date=test1_date,
-                    test2_date=test2_date,
-                    test3_date=test3_date,
-                )
-                messages.success(request, "ADDED TEST DETAILS!")
-                return HttpResponseRedirect("/add_results")
-        except Exception as e:
-            with transaction.atomic():
-                transaction.set_rollback(True)
-                messages.error(request, "FAILED TO ADD TEST DETAILS - " + str(e))
-            return HttpResponseRedirect("/add_results")
+    get_object_or_404(Subjects,subject_code=request.POST.get('subject_code'),staff_id=request.user)
+    form=AssessmentScheduleForm(request.POST)
+    form.fields['subject_code'].queryset=Subjects.objects.filter(staff_id=request.user)
+    if form.is_valid():
+        form.save()
+        messages.success(request,'Assessment schedule saved.')
+    else: messages.error(request,form.errors.as_text())
+    return redirect('portal:assessment_create')
 
 @roles_required(FACULTY)
-@login_required
-def filter_for_edit_results(request):
-    departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
-    subcodes = Subjects.objects.filter(staff_id=request.user)
-    return render(request,"staff_template/filter_for_edit_results.html",{"departments":departments,"subcodes":subcodes})
+def filter_for_edit_results(request): return staff_manage_testscore(request)
 
 @roles_required(FACULTY)
-@login_required
 def staff_manage_testscore(request):
-    department = request.POST.get('department')
-    subjectcode = request.POST.get('subject_code')
-    tests = TestScores.objects.filter(subject_code__staff_id=request.user, subject_code__course_id__course_name=department,subject_code=subjectcode)
-    return render(request,"staff_template/staff_manage_testscore.html",{"tests":tests})
+    values=request.POST if request.method=='POST' else request.GET
+    rows=TestScores.objects.filter(subject_code__staff_id=request.user).select_related('subject_code','usn')
+    if values.get('department'): rows=rows.filter(subject_code__course_id__course_name=values['department'])
+    if values.get('subject_code'): rows=rows.filter(subject_code=values['subject_code'])
+    return render(request,'portal/assessments/result_list.html',{'tests':rows,'departments':Courses.objects.filter(subjects__staff_id=request.user).distinct(),'subcodes':Subjects.objects.filter(staff_id=request.user),'filters':values})
 
 @roles_required(FACULTY)
-@login_required
-def edit_testdetails_form(request):
-    test = TestDetails.objects.filter(subject_code__staff_id=request.user)
-    return render(request,"staff_template/edit_testdetails.html" ,{"test":test})
+def edit_testdetails_form(request): return redirect('portal:assessment_schedule')
 
 @roles_required(FACULTY)
-@login_required
-def edit_testdetails(request, testdetails_id):
-    testdetails = get_object_or_404(TestDetails, id=testdetails_id, subject_code__staff_id=request.user)
-
-    if request.method == 'POST':
-        subject_code = request.POST.get("subject_code")
-        semester = request.POST.get("semester")
-        test1_date = request.POST.get("test1_date")
-        test2_date = request.POST.get("test2_date")
-        test3_date = request.POST.get("test3_date")
-
-        get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
-        try:
-            subject = get_object_or_404(Subjects, subject_code=subject_code, staff_id=request.user)
-            testdetails.subject_code = subject
-            testdetails.semester = semester
-            testdetails.test1_date = test1_date
-            testdetails.test2_date = test2_date
-            testdetails.test3_date = test3_date
-            testdetails.save()
-
-            messages.success(request, "SUCCESSFULLY UPDATED THE DETAILS")
-            return HttpResponseRedirect("/edit_testdetails/" + str(testdetails_id))
-
-        except Exception as e:
-            messages.error(request, "FAILED TO UPDATE THE DETAILS - " + str(e))
-            return HttpResponseRedirect("/edit_testdetails/" + str(testdetails_id))
-
-    else:
-        return render(request, "staff_template/edit_testdetails.html", {"testdetails": testdetails})
+def edit_testdetails(request,testdetails_id):
+    record=get_object_or_404(TestDetails,pk=testdetails_id,subject_code__staff_id=request.user)
+    if request.method=='POST':
+        get_object_or_404(Subjects,subject_code=request.POST.get('subject_code'),staff_id=request.user)
+        form=AssessmentScheduleForm(request.POST,instance=record)
+        form.fields['subject_code'].queryset=Subjects.objects.filter(staff_id=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request,'Assessment schedule updated.')
+            return redirect('portal:assessment_schedule')
+        messages.error(request,form.errors.as_text())
+    return render(request,'portal/assessments/schedule_form.html',{'testdetails':record})
 
 @roles_required(FACULTY)
-@login_required
-def edit_testscores_form(request):
-    test = TestScores.objects.filter(subject_code__staff_id=request.user)
-    return render(request,"staff_template/edit_testscores.html" ,{"test":test})
+def edit_testscores_form(request): return redirect('portal:results')
 
 @roles_required(FACULTY)
 @login_required
@@ -172,7 +122,7 @@ def edit_testscores(request, testscores_id):
             return HttpResponseRedirect("/edit_testscores/" + str(testscores_id))
 
     else:
-        return render(request, "staff_template/edit_testscores.html", {"testscores": testscores, 'cie_score_max': getattr(settings, 'CIE_SCORE_MAX', 50)})
+        return render(request, "portal/assessments/result_form.html", {"testscores": testscores, 'cie_score_max': getattr(settings, 'CIE_SCORE_MAX', 50)})
 
 @roles_required(STUDENT)
 @login_required
@@ -180,11 +130,10 @@ def student_view_results(request):
     student = CustomUser.objects.get(id=request.user.id)
     test_scores = TestScores.objects.filter(usn_id=student)
     
-    return render(request, "student_template/student_view_results.html", {"student": student, "test_scores": test_scores})
+    return render(request, "portal/assessments/my_results.html", {"student": student, "test_scores": test_scores})
 
 @roles_required(STUDENT)
-@login_required
 def cie_schedule(request):
-    subjects = Subjects.objects.all()
-    tests = TestDetails.objects.all()
-    return render(request,"student_template/view_test_details.html",{"tests":tests, "subjects":subjects})
+    student=get_object_or_404(Students,admin=request.user)
+    subjects=Subjects.objects.filter(course_id=student.course_id)
+    return render(request,'portal/assessments/my_schedule.html',{'subjects':subjects,'tests':TestDetails.objects.filter(subject_code__in=subjects).select_related('subject_code')})

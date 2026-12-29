@@ -80,6 +80,10 @@ class AdministratorProfileForm(forms.ModelForm):
         fields = ('department', 'gender', 'address')
 
 class AssessmentScheduleForm(forms.ModelForm):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields['subject_code'].to_field_name='subject_code'
+
     class Meta:
         model = TestDetails
         fields = ('subject_code', 'semester', 'test1_date', 'test2_date', 'test3_date')

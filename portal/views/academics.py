@@ -1,3 +1,4 @@
+from django.db import transaction
 """Department, subject and academic-year workflows, including legacy JSON adapters."""
 import json
 from django.contrib import messages
@@ -25,7 +26,7 @@ def _form_page(request, form_type, title, destination, instance=None):
         form.save()
         messages.success(request,'Details saved successfully.')
         return redirect(destination)
-    return render(request,'shared/model_form.html',{'form':form,'form_title':title})
+    return render(request,'portal/shared/model_form.html',{'form':form,'form_title':title})
 
 @roles_required(ADMINISTRATOR)
 def add_course(request): return _form_page(request,DepartmentForm,'Add department','manage_course')
@@ -47,18 +48,18 @@ def add_session(request): return _form_page(request,AcademicYearForm,'Add academ
 def edit_session(request,session_year_id): return _form_page(request,AcademicYearForm,'Edit academic year','manage_session',get_object_or_404(SessionYearModel,pk=session_year_id))
 
 @roles_required(ADMINISTRATOR)
-def manage_course(request): return render(request,'hod_template/manage_course_template.html',{'courses':Courses.objects.all()})
+def manage_course(request): return render(request,'portal/academics/department_list.html',{'courses':Courses.objects.all()})
 @roles_required(ADMINISTRATOR)
-def manage_session(request): return render(request,'hod_template/manage_session_template.html',{'sessionyearmodel':SessionYearModel.objects.all()})
+def manage_session(request): return render(request,'portal/academics/academic_year_list.html',{'sessionyearmodel':SessionYearModel.objects.all()})
 @roles_required(ADMINISTRATOR)
-def get_subjects_list(request): return render(request,'hod_template/get_subjects_template.html',{'departments':Courses.objects.all()})
+def get_subjects_list(request): return manage_subject(request)
 @roles_required(ADMINISTRATOR)
 def manage_subject(request):
     values=request.POST if request.method=='POST' else request.GET
     subjects=Subjects.objects.select_related('course_id','staff_id').all()
     if values.get('department'): subjects=subjects.filter(course_id__course_name=values['department'])
     if values.get('semester'): subjects=subjects.filter(sem=values['semester'])
-    return render(request,'hod_template/manage_subject_template.html',{'subjects':subjects})
+    return render(request,'portal/academics/subject_list.html',{'subjects':subjects,'departments':Courses.objects.all(),'show_semester':True,'filters':values})
 
 def _json_save(request,form_type,instance=None):
     form=form_type(_data(request),instance=instance)
@@ -100,8 +101,53 @@ def delete_subject(request): return _delete(request,Subjects,'subject_id','get_s
 @require_POST
 def delete_session(request): return _delete(request,SessionYearModel,'session_id','manage_session')
 @roles_required(ADMINISTRATOR)
-def delete_course_confirm(request,course_id): return render(request,'hod_template/delete_course_template.html',{'course':get_object_or_404(Courses,pk=course_id)})
+def delete_course_confirm(request,course_id):
+    record=get_object_or_404(Courses,pk=course_id)
+    if request.method=='POST':
+        account=getattr(record,'admin',None)
+        if account and account.pk==request.user.pk:
+            messages.error(request,'You cannot delete your own account.')
+        else:
+            try:
+                with transaction.atomic():
+                    (account or record).delete()
+                messages.success(request,'Record deleted.')
+            except Exception:
+                messages.error(request,'This record is still referenced and could not be deleted.')
+        return redirect('portal:departments')
+    return render(request,'portal/shared/delete_confirm.html',{'record_label':'Department','record_name':str(getattr(record,'admin',record))})
+
 @roles_required(ADMINISTRATOR)
-def delete_subject_confirm(request,subject_id): return render(request,'hod_template/delete_subject_template.html',{'subject':get_object_or_404(Subjects,pk=subject_id)})
+def delete_subject_confirm(request,subject_id):
+    record=get_object_or_404(Subjects,pk=subject_id)
+    if request.method=='POST':
+        account=getattr(record,'admin',None)
+        if account and account.pk==request.user.pk:
+            messages.error(request,'You cannot delete your own account.')
+        else:
+            try:
+                with transaction.atomic():
+                    (account or record).delete()
+                messages.success(request,'Record deleted.')
+            except Exception:
+                messages.error(request,'This record is still referenced and could not be deleted.')
+        return redirect('portal:subjects')
+    return render(request,'portal/shared/delete_confirm.html',{'record_label':'Subject','record_name':str(getattr(record,'admin',record))})
+
 @roles_required(ADMINISTRATOR)
-def delete_session_confirm(request,session_id): return render(request,'hod_template/delete_session_template.html',{'session':get_object_or_404(SessionYearModel,pk=session_id)})
+def delete_session_confirm(request,session_id):
+    record=get_object_or_404(SessionYearModel,pk=session_id)
+    if request.method=='POST':
+        account=getattr(record,'admin',None)
+        if account and account.pk==request.user.pk:
+            messages.error(request,'You cannot delete your own account.')
+        else:
+            try:
+                with transaction.atomic():
+                    (account or record).delete()
+                messages.success(request,'Record deleted.')
+            except Exception:
+                messages.error(request,'This record is still referenced and could not be deleted.')
+        return redirect('portal:academic_years')
+    return render(request,'portal/shared/delete_confirm.html',{'record_label':'Academic year','record_name':str(getattr(record,'admin',record))})
+

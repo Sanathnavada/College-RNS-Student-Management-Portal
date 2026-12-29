@@ -1,0 +1,64 @@
+{% extends 'portal/base.html' %}
+{% block page_title %}
+Student Leave Application
+{% endblock page_title %}
+{% block main_content %}
+    <!-- Main content -->
+    <section class="content">
+      <div class="container-fluid">
+          <div class="row">
+              <div class="col-md-12">
+            <!-- general form elements -->
+            <div class="card card-primary">
+              <div class="card-header">
+                <h3 class="card-title">Student Application For Leave</h3>
+              </div>
+              <!-- /.card-header -->
+              <!-- form start -->
+                <div class="table">
+                    <table class="table">
+                        <tr>
+                            <th>ID</th>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Leave Date</th>
+                            <th>Leave Message</th>
+                            <th>Applied On</th>
+                            <th>Action</th>
+                        </tr>
+                        {% for leave in leaves %}
+                        <tr>
+                          <td>{{ leave.id }}</td>
+                          <td>{{ leave.student.admin.id }}</td>  <!--not getting displayed-->
+                          <td>{{ leave.student.admin.first_name }} {{ leave.student.admin.last_name }}</td>  <!--not getting displayed-->
+                          <td>{{ leave.leave_date }}</td>
+                          <td>{{ leave.leave_message }}</td>
+                          <td>{{ leave.created_at }}</td>
+                            <td>
+                                {% if leave.leave_status == 0 %}
+                                <form method="post" action="{% url 'portal:student_leave_approve' leave_id=leave.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-success">Approve</button></form>
+                                <form method="post" action="{% url 'portal:student_leave_reject' leave_id=leave.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger">Disapprove</button></form>
+                                {% elif leave.leave_status == 1  %}
+                                 <button class="btn btn-warning" disabled="disabled" data-toggle="modal" data-target="#reply_modal">Approved</button>
+                                {% else %}
+                                <button class="btn btn-danger" disabled="disabled" data-toggle="modal" data-target="#reply_modal">Disapproved</button>
+                                {% endif %}
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+
+            </div>
+            <!-- /.card -->
+
+
+
+          </div>
+          </div>
+      </div>
+    </section>
+
+    <!-- /.content -->
+{% endblock main_content %}

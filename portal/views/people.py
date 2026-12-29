@@ -31,7 +31,7 @@ from ..forms import StudentContactForm
 @roles_required(ADMINISTRATOR)
 @login_required
 def admin_home(request):
-    return render(request,"hod_template/home_content.html")
+    return render(request,"portal/people/home_content.html")
 
 @roles_required(ADMINISTRATOR)
 def add_admin(request):
@@ -64,38 +64,28 @@ def add_student_form_save(request):
 @login_required
 def manage_admin(request):
     admins = AdminHOD.objects.all()
-    return render(request,"hod_template/manage_admin_template.html",{ "admins":admins})  
+    return render(request,"portal/people/administrator_list.html",{ "admins":admins})  
 
 @roles_required(ADMINISTRATOR)
-@login_required
 def manage_staff(request):
-    department = request.POST.get('department')
-    staffs = Staff.objects.filter(department__course_name=department)
-    return render(request, "hod_template/manage_staff_template.html", {"staffs": staffs})
+    values=request.POST if request.method=='POST' else request.GET
+    rows=Staff.objects.select_related('admin','department').all()
+    if values.get('department'): rows=rows.filter(department__course_name=values['department'])
+    return render(request,'portal/people/faculty_list.html',{'staffs':rows,'departments':Courses.objects.all(),'filters':values})
 
 @roles_required(ADMINISTRATOR)
-@login_required
-def get_students_list(request):
-    departments = Courses.objects.all()
-    students = Students.objects.all()
-    session_years = SessionYearModel.objects.all()
-    return render(request,"hod_template/get_students_template.html",{"students":students , "departments":departments,"session_years":session_years})
+def get_students_list(request): return manage_students(request)
 
 @roles_required(ADMINISTRATOR)
-@login_required
 def manage_students(request):
-    department = request.POST.get('department')
-    sessionyear = request.POST.get('session_year_id_id')
-    students = Students.objects.filter(course_id__course_name=department, session_year_id=sessionyear)
-    departments = Courses.objects.all()
-    session_years = SessionYearModel.objects.all()
-    return render(request, "hod_template/manage_student_template.html", {"students": students, "departments": departments, "session_years": session_years, "selected_department": department, "selected_session_year": sessionyear})
+    values=request.POST if request.method=='POST' else request.GET
+    rows=Students.objects.select_related('admin','course_id','session_year_id').all()
+    if values.get('department'): rows=rows.filter(course_id__course_name=values['department'])
+    if values.get('session_year_id_id'): rows=rows.filter(session_year_id=values['session_year_id_id'])
+    return render(request,'portal/people/student_list.html',{'students':rows,'departments':Courses.objects.all(),'session_years':SessionYearModel.objects.all(),'filters':values})
 
 @roles_required(ADMINISTRATOR)
-@login_required
-def get_staff_list(request):
-    departments = Courses.objects.all()
-    return render(request,"hod_template/get_staff_template.html",{"departments":departments})
+def get_staff_list(request): return manage_staff(request)
 
 @roles_required(ADMINISTRATOR)
 def edit_staff(request, staff_id):
@@ -135,7 +125,7 @@ def edit_student_form(request):
 def hod_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     hod=AdminHOD.objects.get(admin=user)
-    return render(request,"hod_template/hod_profile.html",{"user":user,"hod":hod})
+    return render(request,"portal/people/profile.html",{"user":user,"hod":hod})
 
 @roles_required('1')
 @require_POST
@@ -149,12 +139,8 @@ def edit_hod_profile_form(request):
         messages.error(request, '; '.join(error.messages))
     return redirect('hod_edit_profile')
 
-@roles_required(ADMINISTRATOR)
-@login_required
-def hod_edit_profile(request):
-    user=CustomUser.objects.get(id=request.user.id)
-    hod=AdminHOD.objects.get(admin=user)
-    return render(request,"hod_template/hod_edit_profile.html" ,{"user":user,"hod":hod})
+@roles_required('1')
+def hod_edit_profile(request): return profile_edit(request)
 
 @roles_required(ADMINISTRATOR)
 @login_required
@@ -184,11 +170,22 @@ def delete_staff(request):
         return HttpResponseRedirect("/get_staff_list")
 
 @roles_required(ADMINISTRATOR)
-@login_required
 def delete_staff_confirm(request,staff_id):
-    staff = get_object_or_404(Staff, admin=staff_id)
-    courses = Courses.objects.all()
-    return render(request,"hod_template/delete_staff_template.html",{"staff":staff,"courses":courses})
+    record=get_object_or_404(Staff,admin=staff_id)
+    if request.method=='POST':
+        account=getattr(record,'admin',None)
+        if account and account.pk==request.user.pk:
+            messages.error(request,'You cannot delete your own account.')
+        else:
+            try:
+                with transaction.atomic():
+                    (account or record).delete()
+                messages.success(request,'Record deleted.')
+            except Exception:
+                messages.error(request,'This record is still referenced and could not be deleted.')
+        return redirect('portal:faculty')
+    return render(request,'portal/shared/delete_confirm.html',{'record_label':'Faculty','record_name':str(getattr(record,'admin',record))})
+
 
 @roles_required(ADMINISTRATOR)
 @login_required
@@ -218,11 +215,22 @@ def delete_student(request):
         return HttpResponseRedirect("/get_students_list")
 
 @roles_required(ADMINISTRATOR)
-@login_required
 def delete_student_confirm(request,student_id):
-    student = get_object_or_404(Students, admin=student_id)
-    courses = Courses.objects.all()
-    return render(request,"hod_template/delete_student_template.html",{"student":student,"courses":courses})
+    record=get_object_or_404(Students,admin=student_id)
+    if request.method=='POST':
+        account=getattr(record,'admin',None)
+        if account and account.pk==request.user.pk:
+            messages.error(request,'You cannot delete your own account.')
+        else:
+            try:
+                with transaction.atomic():
+                    (account or record).delete()
+                messages.success(request,'Record deleted.')
+            except Exception:
+                messages.error(request,'This record is still referenced and could not be deleted.')
+        return redirect('portal:students')
+    return render(request,'portal/shared/delete_confirm.html',{'record_label':'Student','record_name':str(getattr(record,'admin',record))})
+
 
 @roles_required(ADMINISTRATOR)
 @login_required
@@ -248,15 +256,27 @@ def delete_admin_hod(request):
     return HttpResponseRedirect('/manage_admin')
 
 @roles_required(ADMINISTRATOR)
-@login_required
 def delete_admin_hod_confirm(request,admin_id):
-    admin_hod = get_object_or_404(AdminHOD, admin=admin_id)
-    return render(request,"hod_template/delete_admin_template.html",{"admin_hod":admin_hod})
+    record=get_object_or_404(AdminHOD,admin=admin_id)
+    if request.method=='POST':
+        account=getattr(record,'admin',None)
+        if account and account.pk==request.user.pk:
+            messages.error(request,'You cannot delete your own account.')
+        else:
+            try:
+                with transaction.atomic():
+                    (account or record).delete()
+                messages.success(request,'Record deleted.')
+            except Exception:
+                messages.error(request,'This record is still referenced and could not be deleted.')
+        return redirect('portal:administrators')
+    return render(request,'portal/shared/delete_confirm.html',{'record_label':'Administrator','record_name':str(getattr(record,'admin',record))})
+
 
 @roles_required(FACULTY)
 @login_required
 def staff_home(request):
-    return render(request,"staff_template/staff_home_template.html")
+    return render(request,"portal/people/staff_home.html")
 
 @roles_required(FACULTY)
 @login_required
@@ -271,7 +291,7 @@ def get_students(request):
 def staff_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     staff=Staff.objects.get(admin=user)
-    return render(request,"staff_template/staff_profile.html",{"user":user,"staff":staff})
+    return render(request,"portal/people/profile.html",{"user":user,"staff":staff})
 
 @roles_required('2')
 @require_POST
@@ -285,31 +305,23 @@ def staff_profile_save(request):
         messages.error(request, '; '.join(error.messages))
     return redirect('staff_profile')
 
-@roles_required(FACULTY)
-@login_required
-def staff_edit_profile(request):
-    user=CustomUser.objects.get(id=request.user.id)
-    staff=Staff.objects.get(admin=user)
-    return render(request,"staff_template/staff_edit_profile.html",{"user":user,"staff":staff})      
+@roles_required('2')
+def staff_edit_profile(request): return profile_edit(request)
 
 @roles_required(STUDENT)
 @login_required
 def student_home(request):
-    return render(request,"student_template/student_home_template.html")
+    return render(request,"portal/people/student_home.html")
 
 @roles_required(STUDENT)
 @login_required      
 def student_profile(request):
     user=CustomUser.objects.get(id=request.user.id)
     student=Students.objects.get(admin=user)
-    return render(request,"student_template/student_profile.html" ,{"user":user,"student":student})
+    return render(request,"portal/people/profile.html" ,{"user":user,"student":student})
 
-@roles_required(STUDENT)
-@login_required
-def student_edit_profile(request):
-    user=CustomUser.objects.get(id=request.user.id)
-    student=Students.objects.get(admin=user)
-    return render(request,"student_template/student_edit_profile.html",{"user":user,"student":student})
+@roles_required('3')
+def student_edit_profile(request): return profile_edit(request)
 
 @roles_required('3')
 @require_POST
@@ -336,9 +348,9 @@ def _person_form(request, *, role, user=None):
             return redirect({'1':'manage_admin','2':'get_staff_list','3':'get_students_list'}[role])
         except ValidationError as error:
             messages.error(request, '; '.join(error.messages))
-    return render(request, 'shared/person_form.html', {'account_form':account,'profile_form':detail,
+    return render(request, 'portal/shared/person_form.html', {'account_form':account,'profile_form':detail,
                   'person_label':label,'editing':user is not None,'allow_import':user is None and role != '1',
-                  'import_route':'add_student_excel_dump_view' if role == '3' else 'add_staff_excel_dump_view'})
+                  'import_route':'portal:student_import' if role == '3' else 'portal:faculty_import'})
 
 
 @roles_required(ADMINISTRATOR)
@@ -360,3 +372,21 @@ def _import_people(request, *, role, destination):
     except ValidationError as error:
         messages.error(request, '; '.join(error.messages))
     return redirect(destination)
+
+
+@login_required
+def current_profile(request):
+    return {'1':hod_profile,'2':staff_profile,'3':student_profile}[str(request.user.user_type)](request)
+
+@login_required
+def profile_edit(request):
+    role=str(request.user.user_type)
+    account,detail=person_forms(request.POST if request.method=='POST' else None,role=role,user=request.user,self_service=True)
+    if request.method=='POST':
+        try:
+            user,_=save_person(request.POST,role=role,user=request.user,self_service=True)
+            if request.POST.get('password'): update_session_auth_hash(request,user)
+            messages.success(request,'Profile updated successfully.')
+            return redirect('portal:profile')
+        except ValidationError as error: messages.error(request,'; '.join(error.messages))
+    return render(request,'portal/shared/person_form.html',{'account_form':account,'profile_form':detail,'editing':True,'person_label':'profile','allow_import':False})
