@@ -33,3 +33,7 @@ Packages are now `config` and `portal`. The app label remains `student_managemen
 ## Phase 4
 
 Active navigation uses canonical resource routes and named URLs; legacy request paths remain adapters with unique names. People, academic and assessment lists now filter in place. Templates are namespaced and 29 superseded templates were removed after a reference-closure check. All attendance/notification templates remain. The removal ledger is reproducible from the previous commit; no migrations/models were removed.
+
+## Phase 6
+
+Assets: 4,209 files / 140.2 MiB -> 32 files / 5.0 MiB. The root collected copy, unused AdminLTE demos/plugins, and superseded low-resolution images were removed after auditing all retained template references. Runtime CSS, Bootstrap/jQuery, icons and fonts remain namespaced under `portal/static/portal`; upstream licenses and existing Source Sans license are retained. Attendance and notification templates use the same shared assets.

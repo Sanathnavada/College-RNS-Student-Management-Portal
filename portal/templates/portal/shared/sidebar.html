@@ -1,6 +1,6 @@
 {% load static %}
 <aside class="campus-sidebar" id="campus-sidebar" aria-label="Main navigation">
-  <a class="campus-brand" href="{% url 'portal:profile' %}"><img class="rns-sidebar-logo" src="{% static 'portal/rns-logo-hd.webp' %}" alt="RNS Institute of Technology"><span class="rns-portal-label">STUDENT MANAGEMENT PORTAL</span></a>
+  <a class="campus-brand" href="{% url 'portal:profile' %}"><img class="rns-sidebar-logo" src="{% static 'portal/images/rns-logo-hd.webp' %}" alt="RNS Institute of Technology"><span class="rns-portal-label">STUDENT MANAGEMENT PORTAL</span></a>
   <div class="sidebar-caption">{% if request.user.user_type == '1' %}Administration{% elif request.user.user_type == '2' %}Faculty workspace{% else %}Student workspace{% endif %}</div>
   <nav aria-label="Workspace"><ul class="campus-nav">
   {% if request.user.user_type == '1' %}
