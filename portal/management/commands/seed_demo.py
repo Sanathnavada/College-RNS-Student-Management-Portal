@@ -5,7 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from student_management_app.models import (
+from portal.models import (
     CustomUser, Courses, SessionYearModel, AdminHOD, Staff, Students,
     Subjects, TestDetails, TestScores, StudentLeave, StaffLeave,
     FeedbackStudent, FeedbackStaff,
@@ -23,7 +23,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         if not getattr(settings, 'DEMO_MODE', False):
-            raise CommandError('Use --settings=student_management_system.settings_local for demo seeding.')
+            raise CommandError('Use --settings=config.settings for demo seeding.')
 
         def account(username, email, role, first, last):
             user, created = CustomUser.objects.get_or_create(username=username, defaults={

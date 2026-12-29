@@ -14,7 +14,7 @@ assert temporary.parent == temp_parent and temporary.name.startswith('rns-setup-
 try:
     for name in ('manage.py', 'requirements-demo.txt', 'setup-demo.ps1'):
         shutil.copy2(SOURCE / name, temporary / name)
-    for name in ('student_management_app', 'student_management_system'):
+    for name in ('portal', 'config'):
         shutil.copytree(SOURCE / name, temporary / name,
                         ignore=shutil.ignore_patterns('__pycache__', 'static'))
     environment = os.environ.copy()
@@ -27,11 +27,11 @@ try:
     assert result.returncode == 0, result.returncode
     code = '\n'.join([
         'import os',
-        "os.environ['DJANGO_SETTINGS_MODULE']='student_management_system.settings_local'",
+        "os.environ['DJANGO_SETTINGS_MODULE']='config.settings'",
         'import django',
         'django.setup()',
         'from django.test import Client',
-        'from student_management_app.models import Students, Staff, Subjects, TestScores',
+        'from portal.models import Students, Staff, Subjects, TestScores',
         'assert (Students.objects.count(),Staff.objects.count(),Subjects.objects.count(),TestScores.objects.count())==(18,6,9,51)',
         "for role in ['admin','staff','student']:",
         '    client=Client()',

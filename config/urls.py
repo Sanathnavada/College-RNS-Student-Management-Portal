@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
-from student_management_app.views import auth, people, academics, assessments, leave, feedback
+from portal.views import auth, people, academics, assessments, leave, feedback
 
 urlpatterns = [path('admin/', admin.site.urls),
     path('', auth.showloginpage, name='show_login'),

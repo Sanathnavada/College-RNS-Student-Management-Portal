@@ -25,3 +25,7 @@ A shared openpyxl importer now validates headers, workbook sizes, row limits, ow
 ## Phase 3: academics, leave and feedback
 
 Academic forms now use Django validation; the three legacy JSON endpoints retain status/payload contracts without DRF. Leave and feedback use shared role-scoped helpers. Existing workflows and all 26 regression tests pass.
+
+## Phase 5: project/app packages
+
+Packages are now `config` and `portal`. The app label remains `student_management_app`; original migrations and model/table names are unchanged. Import-time MySQL patching and redundant login middleware are removed. Existing sessions may require one sign-in because the backend import path changed; passwords and accounts are preserved. The old default database path remains discoverable until the setup path migration is verified.

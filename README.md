@@ -64,7 +64,7 @@ bash setup-demo.sh --port 8001
 To add missing demo records manually after the environment exists:
 
 ```console
-python manage.py seed_demo --settings=student_management_system.settings_local
+python manage.py seed_demo --settings=config.settings
 ```
 
 Use the Python executable inside `.venv` (or activate that environment). Windows can also restart directly using `.\start-local.ps1`.
@@ -72,8 +72,8 @@ Use the Python executable inside `.venv` (or activate that environment). Windows
 ## Verification
 
 ```console
-python manage.py test student_management_app --settings=student_management_system.settings_local
-python manage.py check --settings=student_management_system.settings_local
+python manage.py test portal --settings=config.settings
+python manage.py check --settings=config.settings
 ```
 
 Tests use a separate temporary database. Optional browser checks in `scripts/check_ui.py` and `scripts/check_form_layout.py` require Playwright and installed Chrome; the core demo does not require them.

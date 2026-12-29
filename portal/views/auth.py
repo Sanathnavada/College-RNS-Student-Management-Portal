@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
 from django.contrib.auth import authenticate, login, logout
@@ -28,12 +29,14 @@ def doLogin(request):
             messages.error(request,"Invalid Login Credentials")
             return HttpResponseRedirect("/")
 
+@login_required
 def getuserdetails(request):
     if request.user!=None:
         return HttpResponse("User : "+request.user.email + " usertype : " + request.user.user_type)
     else:
         return HttpResponse("Please Login First")
 
+@login_required
 @require_POST
 def logout_user(request):
     logout(request)

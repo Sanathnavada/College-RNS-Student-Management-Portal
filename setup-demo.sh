@@ -24,10 +24,10 @@ export UV_PYTHON_INSTALL_DIR="$PWD/.python"
 if [ ! -x .venv/bin/python ]; then "$uv_tool" venv --python 3.11 .venv; fi
 .venv/bin/python -c 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv for this legacy app"'
 "$uv_tool" pip install --python .venv/bin/python -r requirements-demo.txt
-.venv/bin/python manage.py migrate --noinput --settings=student_management_system.settings_local
-.venv/bin/python manage.py seed_demo --settings=student_management_system.settings_local
-.venv/bin/python manage.py check --settings=student_management_system.settings_local
+.venv/bin/python manage.py migrate --noinput --settings=config.settings
+.venv/bin/python manage.py seed_demo --settings=config.settings
+.venv/bin/python manage.py check --settings=config.settings
 echo "Ready: http://127.0.0.1:$port/"
 if [ "$no_start" = false ]; then
-  exec .venv/bin/python manage.py runserver "127.0.0.1:$port" --noreload --settings=student_management_system.settings_local
+  exec .venv/bin/python manage.py runserver "127.0.0.1:$port" --noreload --settings=config.settings
 fi

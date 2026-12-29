@@ -8,7 +8,7 @@ parser.add_argument('--database', type=Path)
 args = parser.parse_args()
 state = ROOT / 'var' / 'refactor_baseline'
 manifest = ROOT / 'docs' / 'migration_manifest.json'
-migrations = ROOT / ('portal' if (ROOT / 'portal').exists() else 'student_management_app') / 'migrations'
+migrations = ROOT / 'portal' / 'migrations'
 hashes = {p.name: hashlib.sha256(p.read_text(encoding='utf-8').replace('\r\n', '\n').encode()).hexdigest()
           for p in sorted(migrations.glob('*.py')) if p.name != '__init__.py'}
 database = args.database or (ROOT / 'var/db.local.sqlite3' if (ROOT / 'var/db.local.sqlite3').exists() else ROOT / 'db.local.sqlite3')

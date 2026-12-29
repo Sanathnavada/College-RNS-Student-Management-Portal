@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 
 
-class EmailBackEnd(ModelBackend):
+class EmailBackend(ModelBackend):
     def authenticate(self, request=None, username=None, password=None, **kwargs):
         UserModel = get_user_model()
         if not username or not password:

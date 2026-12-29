@@ -27,8 +27,8 @@ $env:UV_PYTHON_INSTALL_DIR = Join-Path $PSScriptRoot '.python'
 if (-not (Test-Path -LiteralPath $demoPython)) { Run-Checked $uvExecutable @('venv', '--python', '3.11', '.venv') }
 Run-Checked $demoPython @('-c', 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv for this legacy app"')
 Run-Checked $uvExecutable @('pip', 'install', '--python', $demoPython, '-r', 'requirements-demo.txt')
-Run-Checked $demoPython @('manage.py', 'migrate', '--noinput', '--settings=student_management_system.settings_local')
-Run-Checked $demoPython @('manage.py', 'seed_demo', '--settings=student_management_system.settings_local')
-Run-Checked $demoPython @('manage.py', 'check', '--settings=student_management_system.settings_local')
+Run-Checked $demoPython @('manage.py', 'migrate', '--noinput', '--settings=config.settings')
+Run-Checked $demoPython @('manage.py', 'seed_demo', '--settings=config.settings')
+Run-Checked $demoPython @('manage.py', 'check', '--settings=config.settings')
 Write-Host "Ready: http://127.0.0.1:$Port/"
-if (-not $NoStart) { Run-Checked $demoPython @('manage.py', 'runserver', "127.0.0.1:$Port", '--noreload', '--settings=student_management_system.settings_local') }
+if (-not $NoStart) { Run-Checked $demoPython @('manage.py', 'runserver', "127.0.0.1:$Port", '--noreload', '--settings=config.settings') }
