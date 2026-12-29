@@ -7,7 +7,7 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --no-start) no_start=true; shift ;;
     --port) port="${2:?Specify a port}"; shift 2 ;;
-    *) echo "Usage: bash setup-demo.sh [--no-start] [--port 8000]" >&2; exit 1 ;;
+    *) echo "Usage: bash setup_demo.sh [--no-start] [--port 8000]" >&2; exit 1 ;;
   esac
 done
 if [[ ! "$port" =~ ^[0-9]+$ ]] || ((port < 1 || port > 65535)); then echo 'Invalid port' >&2; exit 1; fi
@@ -23,7 +23,8 @@ fi
 export UV_PYTHON_INSTALL_DIR="$PWD/.python"
 if [ ! -x .venv/bin/python ]; then "$uv_tool" venv --python 3.11 .venv; fi
 .venv/bin/python -c 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv for this legacy app"'
-"$uv_tool" pip install --python .venv/bin/python -r requirements-demo.txt
+"$uv_tool" pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python scripts/prepare_local_data.py
 .venv/bin/python manage.py migrate --noinput --settings=config.settings
 .venv/bin/python manage.py seed_demo --settings=config.settings
 .venv/bin/python manage.py check --settings=config.settings

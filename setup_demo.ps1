@@ -17,7 +17,7 @@ else {
         if ($bootstrapPython) { Run-Checked $bootstrapPython.Source @('-m', 'venv', '.bootstrap') }
         else {
             $pythonLauncher = Get-Command py -ErrorAction SilentlyContinue
-            if (-not $pythonLauncher) { throw 'Install Python 3.9+ (python.org), then re-run setup-demo.ps1.' }
+            if (-not $pythonLauncher) { throw 'Install Python 3.9+ (python.org), then re-run setup_demo.ps1.' }
             Run-Checked $pythonLauncher.Source @('-3', '-m', 'venv', '.bootstrap')
         }
         Run-Checked (Join-Path $PSScriptRoot '.bootstrap\Scripts\python.exe') @('-m', 'pip', 'install', 'uv==0.14.0')
@@ -26,7 +26,8 @@ else {
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $PSScriptRoot '.python'
 if (-not (Test-Path -LiteralPath $demoPython)) { Run-Checked $uvExecutable @('venv', '--python', '3.11', '.venv') }
 Run-Checked $demoPython @('-c', 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv for this legacy app"')
-Run-Checked $uvExecutable @('pip', 'install', '--python', $demoPython, '-r', 'requirements-demo.txt')
+Run-Checked $uvExecutable @('pip', 'install', '--python', $demoPython, '-r', 'requirements.txt')
+Run-Checked $demoPython @('scripts/prepare_local_data.py')
 Run-Checked $demoPython @('manage.py', 'migrate', '--noinput', '--settings=config.settings')
 Run-Checked $demoPython @('manage.py', 'seed_demo', '--settings=config.settings')
 Run-Checked $demoPython @('manage.py', 'check', '--settings=config.settings')

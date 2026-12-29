@@ -37,3 +37,7 @@ Active navigation uses canonical resource routes and named URLs; legacy request 
 ## Phase 6
 
 Assets: 4,209 files / 140.2 MiB -> 32 files / 5.0 MiB. The root collected copy, unused AdminLTE demos/plugins, and superseded low-resolution images were removed after auditing all retained template references. Runtime CSS, Bootstrap/jQuery, icons and fonts remain namespaced under `portal/static/portal`; upstream licenses and existing Source Sans license are retained. Attendance and notification templates use the same shared assets.
+
+## Phase 7
+
+Setup entry points use snake_case, one runtime requirements file and a separate developer requirements file. The runtime requires only Django and openpyxl. A consistent SQLite backup moves the legacy default into ignored `var`, preserves the original, detects ambiguous copies, and respects an explicit database override. Samples, collected assets, browser screenshots and logs now belong under `var`.
