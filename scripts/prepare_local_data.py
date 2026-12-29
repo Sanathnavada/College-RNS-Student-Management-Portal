@@ -1,11 +1,11 @@
 """Prepare ignored runtime paths; preserve a legacy SQLite database consistently."""
 
-from pathlib import Path
-from contextlib import closing
 import hashlib
 import json
 import os
 import sqlite3
+from contextlib import closing
+from pathlib import Path
 
 
 def prepare(root):

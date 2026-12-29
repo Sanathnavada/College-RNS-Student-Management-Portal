@@ -194,19 +194,19 @@ def _delete(request, model, key, destination):
 @roles_required(ADMINISTRATOR)
 @require_POST
 def delete_course(request):
-    return _delete(request, Courses, "course_id", "portal:departments")
+    return _delete(request, Courses, "course_id", "manage_course")
 
 
 @roles_required(ADMINISTRATOR)
 @require_POST
 def delete_subject(request):
-    return _delete(request, Subjects, "subject_id", "portal:subjects")
+    return _delete(request, Subjects, "subject_id", "get_subjects_list")
 
 
 @roles_required(ADMINISTRATOR)
 @require_POST
 def delete_session(request):
-    return _delete(request, SessionYearModel, "session_id", "portal:academic_years")
+    return _delete(request, SessionYearModel, "session_id", "manage_session")
 
 
 @roles_required(ADMINISTRATOR)

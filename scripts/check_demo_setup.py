@@ -1,14 +1,14 @@
 """Verify a disposable source-only Windows checkout, including HTTP static assets."""
 
-from pathlib import Path
 import os
 import shutil
 import socket
 import stat
-import sys
 import subprocess
+import sys
 import tempfile
 import time
+from pathlib import Path
 from urllib.request import urlopen
 
 SOURCE = Path(__file__).resolve().parent.parent
