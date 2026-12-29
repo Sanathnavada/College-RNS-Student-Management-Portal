@@ -1,6 +1,6 @@
 ﻿# RNSIT repository cleanup: implementation plan
 
-Status: implementation plan for review; no structural refactor has started.
+Status: approved and implemented in staged local commits. Final structure and verification: [architecture.md](architecture.md).
 Date: 29 December 2026.
 Baseline: commit `5d4cecd`, following the completed portal fixes, UI refresh, demo setup and generated-file cleanup. The baseline has 26 passing Django tests.
 
