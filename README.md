@@ -16,7 +16,7 @@ macOS/Linux:
 bash setup_demo.sh
 ```
 
-Open **http://127.0.0.1:8000/**. The script prepares Python 3.11, installs the unified application and verification dependencies, applies the full migration history, populates synthetic demo records, generates sample import workbooks, and starts the local server. Install `uv` and ensure it is on PATH before running setup. Setup uses uv to obtain Python 3.11 when needed; there is no separate bootstrap environment. Internet access is needed for the first install. An existing `.venv` must use Python 3.11.
+Open **http://127.0.0.1:8000/**. The script prepares Python 3.11, installs the unified application, hosting and verification dependencies, applies the full migration history, populates synthetic demo records, generates sample import workbooks, and starts the local server. Install `uv` and ensure it is on PATH before running setup. Setup uses uv to obtain Python 3.11 when needed; there is no separate bootstrap environment. Internet access is needed for the first install. An existing `.venv` must use Python 3.11.
 
 | Role | Email | Initial password |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Windows setup and browser checks are verified. The Bash setup has syntax validat
 
 `config/` wires Django. `portal/` is the single application, with six feature view modules, shared forms/models, two focused service modules, namespaced templates/assets, tests, migrations, and the seed command. `scripts/` contains setup and verification helpers. See [architecture and cleanup ledger](docs/architecture.md), the [approved implementation plan](docs/implementation_plan.md), and [asset sources/licenses](docs/asset_sources.md).
 
-Attendance and notifications remain preserved, incomplete work; they are not exposed as finished features. Password-reset email, production deployment, framework/dependency upgrades, and an academic-year-aware grade history are separate work. This configuration enables debug/demo mode and is intended for local review. Raw CIE scores currently allow 0–50, final scores 0–100, and attendance 0–100%; these settings do not define weighted grades or recompute historical results.
+Attendance and notifications remain preserved, incomplete work; they are not exposed as finished features. Password-reset email, framework/dependency upgrades, and an academic-year-aware grade history are separate work. Local setup enables debug/demo mode. Render and the production container use environment-provided hosts, secrets and database configuration. Raw CIE scores currently allow 0–50, final scores 0–100, and attendance 0–100%; these settings do not define weighted grades or recompute historical results.
 
 ## Remove empty directories
 
@@ -105,4 +105,34 @@ The Render start command for this package structure is:
 gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 ```
 
-Gunicorn is included in the unified requirements for Unix deployments and skipped on Windows. A `gunicorn: command not found` error means the deployment must rebuild with this dependency installed. This entry point alone does not configure production database storage, secret keys, allowed hosts, or static serving; the current local/demo settings still need deployment configuration before a hosted release is considered verified.
+Gunicorn is included in the unified requirements for Unix deployments and skipped on Windows. A `gunicorn: command not found` error means the deployment must rebuild with this dependency installed. Render automatically supplies its external hostname, which is added to `ALLOWED_HOSTS`. Set `SECRET_KEY` (or `RNS_SECRET_KEY`) to a private random key and keep the existing `DATABASE_URL`; the PostgreSQL/MySQL URL selects the corresponding restored driver. Hosting refuses to start without an explicit key and database. Debug/demo mode is disabled for Render, and secure cookies/proxy HTTPS handling are enabled. No production database is reset, migrated or seeded automatically.
+
+WhiteNoise serves the namespaced source assets directly, so the current `pip install -r requirements.txt` build command works. A separate build script is not required for this small app. `collectstatic` is available for generating compressed copies when desired. Python 3.11 is declared in `.python-version`; Render's existing `PYTHON_VERSION` environment variable takes precedence.
+
+Local setup still uses SQLite. To prevent accidentally modifying a hosted database, local demo setup refuses an ambient `DATABASE_URL` unless `RNS_DEMO_DATABASE` explicitly selects a local file.
+
+## Container
+
+```bash
+docker build -t rns-portal .
+docker run --rm --env-file .env -p 127.0.0.1:8000:8000 rns-portal
+```
+
+Keep `.env` private and provide `SECRET_KEY`, `DATABASE_URL`, and any custom `DJANGO_ALLOWED_HOSTS` (comma-separated hostnames). The image defaults to production mode, runs Gunicorn as a non-root user, honors `PORT`, and includes no local database, secrets, Git history or environments. The same Dockerfile can be used as a Render Docker service; changing the existing native-Python service to Docker is optional.
+
+For an explicitly local synthetic demo with a persistent Docker volume:
+
+```bash
+docker run --rm -e RNS_ENV=local -e RNS_DEMO_DATABASE=/app/var/demo.sqlite3 -v rns-portal-demo:/app/var rns-portal sh -c "python manage.py migrate --noinput && python manage.py seed_demo"
+docker run --rm -e RNS_ENV=local -e RNS_DEMO_DATABASE=/app/var/demo.sqlite3 -v rns-portal-demo:/app/var -p 127.0.0.1:8000:8000 rns-portal
+```
+
+Initialization is a separate explicit command so starting a production container never seeds or changes its database. Local demo logins match the table above. The volume keeps demo data across container restarts.
+
+To reproduce the deployment checks on Linux/WSL with Docker running:
+
+```bash
+bash scripts/check_container.sh
+```
+
+This builds the image, creates a private disposable PostgreSQL service, applies the preserved migrations, runs the full test suite, and checks Gunicorn, static files, trusted hosts, HTTPS/CSRF logins, non-root execution and build-context exclusions. Its test data, containers and network are removed on exit. It never reads the real deployment database credentials.

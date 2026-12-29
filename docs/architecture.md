@@ -218,8 +218,23 @@ Validation includes 31 Django regression tests; migration-source/data/schema/ide
 
 The fresh verifier uses its own environment, database and source copy. The existing-data verifier uses the original recovery fingerprints. Test workflows create their own test database, so manual/import/results/leave/reply round trips do not alter the local demo's academic records. The UI verifier deliberately cancels deletion. Complete Chrome workflows were also verified against a disposable database copy: manual student creation, student/faculty imports, marks import/edit with student visibility, leave approval, and feedback modal/AJAX reply. No JavaScript errors occurred, and the original database fingerprint remained unchanged.
 
-Remaining scope is deliberate: incomplete attendance/notification workflows, production configuration and dependency upgrades, email password reset, and academic-year-aware grade history. No claim is made that those features were completed by reorganizing their files.
+Remaining scope is deliberate: incomplete attendance/notification workflows, production configuration and dependency upgrades, email password reset, and academic-year-aware grade history. No claim is made that those features were completed by reorganizing their files. Hosting configuration was subsequently repaired as recorded below.
 
 ## Follow-up local cleanup
 
 At the user's request, dependency declarations are unified into `requirements.txt`; the development-only file is removed. Setup now uses uv from PATH instead of creating a second `.bootstrap` environment. The active `.venv` and its `.python` runtime remain required. `scripts/clean_empty_dirs.py` removes empty project directories recursively while excluding live environments, Git/runtime data, and links. Local obsolete environments and generated caches are removed separately after verifying no process uses them. The original database and recovery data remain intact.
+
+
+## Hosting repair and container verification
+
+The dependency audit at `docs/dependency_audit.md` identified missing hosted behavior despite passing local tests. Configuration now reads the existing `DATABASE_URL`, supports PostgreSQL via psycopg2-binary and MySQL via PyMySQL with RSA authentication dependencies, and keeps the local SQLite path only as a local default/explicit override. MySQL uses the original adapter behavior only when selected. No deployed database is migrated, reset or seeded automatically.
+
+Render's supplied hostname is added to the allowed hosts without a wildcard. Render and `RNS_ENV=production` require a private environment secret and explicit database configuration; debug/demo defaults are disabled. Secure cookies and proxy HTTPS handling are enabled. Local demo preparation refuses an ambient hosted database URL so setup cannot accidentally migrate or seed it.
+
+WhiteNoise serves the existing source assets using Django finders, which is sufficient for this small portal and works with the existing pip-only Render build. Optional collected/compressed copies remain supported. `.python-version` selects the Python 3.11 series; the Render logs confirm a pre-existing `PYTHON_VERSION=3.11.1` override.
+
+The Dockerfile uses Python 3.11 slim, installs the same unified requirements, runs Gunicorn as a non-root user, and honors PORT. `.dockerignore` excludes environments, secrets, caches, Git history and local runtime/database artifacts. The native Render service can continue unchanged; a Docker service can use the same application entry point later.
+
+`scripts/check_container.sh` is the reusable Linux/WSL check: it builds the actual image, uses an isolated temporary PostgreSQL service, runs all 40 tests and full migrations, and verifies production-mode host handling, 26 static asset responses and all three HTTPS/CSRF role logins. Only its own synthetic database is seeded; the real database is never accessed. Its containers, data and network are removed on exit. This is deliberately one focused script rather than a permanent Compose stack for the application.
+
+The pre-fix Linux probe and one-off patch generators were removed from Jukebox after their findings/reusable replacement were transferred here. Only portal-owned temporary files were removed; Jukebox's separate project was not modified.
