@@ -85,6 +85,10 @@ if explicit_database:
     }
 elif DATABASE_URL:
     DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)}
+    if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+        DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = "-pooler." in DATABASES[
+            "default"
+        ].get("HOST", "")
     if DATABASES["default"]["ENGINE"] == "django.db.backends.mysql":
         import pymysql
 
