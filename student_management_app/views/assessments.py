@@ -1,114 +1,146 @@
-from .permissions import roles_required, FACULTY
-import json
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
-from student_management_app import serializers
-from student_management_app.models import *
-from django.views.decorators.http import require_POST
-from django.core.exceptions import ValidationError
-from .forms import ScoreForm
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from . serializers import *
-from student_management_app.models import *
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth import update_session_auth_hash
-from django.shortcuts import render, get_object_or_404, HttpResponseRedirect, reverse
+
 from django.contrib import messages
-from django.http import HttpRequest
-from .models import Staff, StaffLeave
+
+from django.contrib.auth.decorators import login_required
+
+from django.core.exceptions import ValidationError
+
 from django.db import transaction
-#import xlrd
-from django.shortcuts import get_object_or_404
 
-@roles_required(FACULTY)
+from django.http import HttpResponse, HttpResponseRedirect
+
+from django.shortcuts import get_object_or_404, redirect, render
+
+from django.views.decorators.http import require_POST
+
+from ..permissions import roles_required, ADMINISTRATOR, FACULTY, STUDENT
+
+from ..models import CustomUser, Courses, Staff, Students, Subjects, TestDetails, TestScores
+
+from ..forms import ScoreForm
+
+import pandas as pd
+
+@roles_required(ADMINISTRATOR)
 @login_required
-def staff_home(request):
-    return render(request,"staff_template/staff_home_template.html")
-
-
-@roles_required(FACULTY)
-@login_required
-def get_students(request):
-    subject = get_object_or_404(Subjects, id=request.POST.get('subject'), staff_id=request.user)
-    session = get_object_or_404(SessionYearModel, id=request.POST.get('session_year'))
-    students = Students.objects.filter(course_id=subject.course_id, session_year_id=session).select_related('admin')
-    return JsonResponse([{'id': student.admin.id, 'name': student.admin.get_full_name()} for student in students], safe=False)
-
-
-
-@roles_required(FACULTY)
-@login_required
-def staff_apply_leave_save(request: HttpRequest):
+def add_staff_excel_dump_view(request):
     if request.method != "POST":
-        return HttpResponseRedirect(reverse("staff_apply_leave"))
+        return HttpResponse("METHOD NOT ALLOWED")
     else:
-        leave_date = request.POST.get("leave_date")
-        leave_msg = request.POST.get("leave_message")
-        print(f"request.user.id: {request.user.id}")
-        staff_obj = get_object_or_404(Staff, admin=request.user.id)
-        print(f"staff_obj: {staff_obj}")
         try:
-            leave_report = StaffLeave(
-                staff_id=staff_obj,
-                leave_date=leave_date,
-                leave_message=leave_msg,
-                leave_status=0,
-            )
-            leave_report.save()
-            messages.success(request, "LEAVE APPLICATION SENT")
-            return HttpResponseRedirect(reverse("staff_apply_leave"))
-        except Exception as e:
-            messages.error(request, f"LEAVE APPLICATION FAILED - {str(e)}")
-            return HttpResponseRedirect(reverse("staff_apply_leave"))
- 
-     
-@roles_required(FACULTY)
-@login_required   
-def staff_send_feedback_save(request):
-    if request.method != "POST":
-        return HttpResponseRedirect(reverse("staff_feedback"))
-    else:
-        feedback_msg = request.POST.get("feedback_msg")
-        print(f"request.user.id: {request.user.id}")
-        staff_obj = get_object_or_404(Staff, admin=request.user.id)
-        print(f"staff_obj: {staff_obj}")
-        try:
-            feedback = FeedbackStaff(
-                staff_id=staff_obj,
-                feedback=feedback_msg,
-                feedback_reply=""  
-            )
-            feedback.save()
-            messages.success(request, "FEEDBACK SUCCESSFULY SENT!")
-            return HttpResponseRedirect(reverse("staff_feedback"))
-        except Exception as e:
-            messages.error(request, f"FAILED TO SEND FEEDBACK - {str(e)}")
-            return HttpResponseRedirect(reverse("staff_feedback"))
-    
+            excel_file = request.FILES.get('excel_file')
+            df = pd.read_excel(excel_file)  # Read data from the Excel file
 
-@roles_required(FACULTY)
-@login_required
-def staff_apply_leave(request):
-    staff_obj = Staff.objects.get(admin=request.user.id)
-    leave_data = StaffLeave.objects.filter(staff_id=staff_obj)
-    return render(request,"staff_template/staff_apply_leave.html",{"leave_data":leave_data})
-  
-  
-@roles_required(FACULTY)
-@login_required   
-def staff_feedback(request):
-    staff_obj = Staff.objects.get(admin=request.user.id)
-    feedback_obj = FeedbackStaff.objects.filter(staff_id=staff_obj)
-    return render(request,"staff_template/staff_feedback.html",{"feedback_obj":feedback_obj})
+            with transaction.atomic():
+                for index, row in df.iterrows():
+                    first_name = row['first_name']
+                    last_name = row['last_name']
+                    username = row['username']
+                    gender = row['gender']
+                    email = row['email']
+                    password = row['password']
+                    department_id = row['department_id']
+                    address = row['address']
 
+                    user = CustomUser.objects.create_user(
+                        password=password,
+                        username=username,
+                        first_name=first_name,
+                        last_name=last_name,
+                        email=email,
+                        user_type=2,
+                    )
+
+                    staff = Staff.objects.create(
+                        admin=user,
+                        address=address,
+                        gender=gender,
+                        department_id=department_id
+                    )
+
+                messages.success(request, "ADDED STAFF DETAILS!")
+                return HttpResponseRedirect("/add_staff")
+
+        except Exception as e:
+            with transaction.atomic():
+                transaction.set_rollback(True)
+                messages.error(request, "FAILED TO ADD STAFF DETAILS - " + str(e))
+            return HttpResponseRedirect("/add_staff")
+
+@roles_required(ADMINISTRATOR)
+@login_required(login_url='login')
+def add_student_excel_dump_view(request):
+    if request.method != 'POST':
+        return HttpResponse("METHOD NOT ALLOWED")
+
+    try:
+        excel_file = request.FILES.get('excel_file')
+        df = pd.read_excel(excel_file)  # Read data from the Excel file
+
+        with transaction.atomic():
+            for index, row in df.iterrows():
+                email = row['email']
+                password = row['password']
+                first_name = row['first_name']
+                last_name = row['last_name']
+                username = row['username']
+                address = row['address']
+                course_id = row['course_id']
+                session_year_id_id = row['session_year_id_id']
+                section = row['section']
+                gender = row['gender']
+                father_name = row['father_name']
+                father_num = row['father_num']
+                mother_name = row['mother_name']
+                mother_num = row['mother_num']
+                gaurdian_name = row['gaurdian_name']
+                gaurdian_num = row['gaurdian_num']
+                parent_or_gaurdian_email = row['parent_or_gaurdian_email']
+
+                # Create a new user
+
+                user = CustomUser.objects.create_user(
+                        email=email,
+                        password=password,
+                        first_name=first_name,
+                        last_name=last_name,
+                        username=username,
+                        user_type=3
+                )
+                # user.save()
+                # Create a new student
+                # try:
+                student = Students.objects.create(
+                        admin=user,
+                        gender=gender,
+                        section=section,
+                        address=address,
+                        course_id_id=course_id,
+                        session_year_id_id=session_year_id_id,
+                        father_name=father_name,
+                        father_num=father_num,
+                        mother_name=mother_name,
+                        mother_num=mother_num,
+                        gaurdian_name=gaurdian_name,
+                        gaurdian_num=gaurdian_num,
+                        parent_or_gaurdian_email=parent_or_gaurdian_email
+                )
+                # student.save()
+                messages.success(request, "ADDED STUDENT DETAILS!")
+
+
+        return redirect('/add_student')
+
+    except Exception as e:
+        messages.error(request, "FAILED TO ADD STUDENT - " + str(e))
+        return redirect('/add_student')
 
 @roles_required(FACULTY)
 @login_required
 def get_test_details(request):
     departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
     return render(request,"staff_template/get_test_details_template.html",{"departments":departments})
-
 
 @roles_required(FACULTY)
 @login_required
@@ -117,53 +149,6 @@ def staff_view_test_details(request):
     semester = request.POST.get('semester')
     tests = TestDetails.objects.filter(subject_code__staff_id=request.user, subject_code__course_id__course_name=department, semester=semester)
     return render(request, "staff_template/view_test_details.html", {"tests": tests})
-
-
-@roles_required(FACULTY)
-@login_required
-def staff_profile(request):
-    user=CustomUser.objects.get(id=request.user.id)
-    staff=Staff.objects.get(admin=user)
-    return render(request,"staff_template/staff_profile.html",{"user":user,"staff":staff})
-
-
-@roles_required(FACULTY)
-@login_required
-def staff_profile_save(request):
-    if request.method!="POST":
-        return HttpResponseRedirect(reverse("staff_profile"))
-    else:
-        first_name=request.POST.get("first_name")
-        last_name=request.POST.get("last_name")
-        password=request.POST.get("password")
-        address=request.POST.get("address")
-        try:
-            customuser=CustomUser.objects.get(id=request.user.id)
-            customuser.first_name=first_name
-            customuser.last_name=last_name
-            if password!=None and password!="":
-                customuser.set_password(password)
-            customuser.save()
-            if password:
-                update_session_auth_hash(request, customuser)
-
-            staff=Staff.objects.get(admin=customuser)
-            staff.address=address
-            staff.save()
-            messages.success(request, "Successfully Updated Profile")
-            return HttpResponseRedirect(reverse("staff_profile"))
-        except:
-            messages.error(request, "Failed to Update Profile")
-            return HttpResponseRedirect(reverse("staff_profile"))   
-
-
-@roles_required(FACULTY)
-@login_required
-def staff_edit_profile(request):
-    user=CustomUser.objects.get(id=request.user.id)
-    staff=Staff.objects.get(admin=user)
-    return render(request,"staff_template/staff_edit_profile.html",{"user":user,"staff":staff})      
-
 
 @roles_required(FACULTY)
 @login_required
@@ -217,13 +202,11 @@ def excel_dump_view(request):
     else:
         return render(request, "staff_template/add_results_template.html")
 
-
 @roles_required(FACULTY)
 @login_required
 def add_results(request):
     subjects = Subjects.objects.filter(staff_id=request.user)
     return render(request,"staff_template/add_results_template.html",{"subjects":subjects})
-
 
 @roles_required(FACULTY)
 @login_required
@@ -255,16 +238,14 @@ def add_testdetails_form_save(request):
                 transaction.set_rollback(True)
                 messages.error(request, "FAILED TO ADD TEST DETAILS - " + str(e))
             return HttpResponseRedirect("/add_results")
-     
-        
+
 @roles_required(FACULTY)
 @login_required
 def filter_for_edit_results(request):
     departments = Courses.objects.filter(subjects__staff_id=request.user).distinct()
     subcodes = Subjects.objects.filter(staff_id=request.user)
     return render(request,"staff_template/filter_for_edit_results.html",{"departments":departments,"subcodes":subcodes})
-   
-    
+
 @roles_required(FACULTY)
 @login_required
 def staff_manage_testscore(request):
@@ -272,14 +253,12 @@ def staff_manage_testscore(request):
     subjectcode = request.POST.get('subject_code')
     tests = TestScores.objects.filter(subject_code__staff_id=request.user, subject_code__course_id__course_name=department,subject_code=subjectcode)
     return render(request,"staff_template/staff_manage_testscore.html",{"tests":tests})
-    
-    
+
 @roles_required(FACULTY)
 @login_required
 def edit_testdetails_form(request):
     test = TestDetails.objects.filter(subject_code__staff_id=request.user)
     return render(request,"staff_template/edit_testdetails.html" ,{"test":test})
-
 
 @roles_required(FACULTY)
 @login_required
@@ -312,14 +291,12 @@ def edit_testdetails(request, testdetails_id):
 
     else:
         return render(request, "staff_template/edit_testdetails.html", {"testdetails": testdetails})
-    
-    
+
 @roles_required(FACULTY)
 @login_required
 def edit_testscores_form(request):
     test = TestScores.objects.filter(subject_code__staff_id=request.user)
     return render(request,"staff_template/edit_testscores.html" ,{"test":test})
-
 
 @roles_required(FACULTY)
 @login_required
@@ -350,5 +327,17 @@ def edit_testscores(request, testscores_id):
     else:
         return render(request, "staff_template/edit_testscores.html", {"testscores": testscores, 'cie_score_max': getattr(settings, 'CIE_SCORE_MAX', 50)})
 
-        
+@roles_required(STUDENT)
+@login_required
+def student_view_results(request):
+    student = CustomUser.objects.get(id=request.user.id)
+    test_scores = TestScores.objects.filter(usn_id=student)
     
+    return render(request, "student_template/student_view_results.html", {"student": student, "test_scores": test_scores})
+
+@roles_required(STUDENT)
+@login_required
+def cie_schedule(request):
+    subjects = Subjects.objects.all()
+    tests = TestDetails.objects.all()
+    return render(request,"student_template/view_test_details.html",{"tests":tests, "subjects":subjects})

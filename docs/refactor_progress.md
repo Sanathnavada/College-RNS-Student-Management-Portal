@@ -13,3 +13,7 @@
 ## Phase 1
 
 Explicit role decorators now protect business views independently of module locations; existing ownership, CSRF and inactive-account checks are retained. All 26 tests pass.
+
+## Phase 2
+
+Role modules have been extracted into six feature modules; shadowed definitions and duplicate routes are consolidated, while legacy route paths remain supported. Tests are grouped into permissions, workflows and demo initialization.

@@ -1,27 +1,15 @@
-from django.views.decorators.http import require_POST
 from django.contrib import messages
-from django.contrib.auth import authenticate,login,logout
-from django.http import HttpResponse
+
+from django.contrib.auth import authenticate, login, logout
+
+from django.http import HttpResponse, HttpResponseRedirect
+
 from django.shortcuts import render
-from django.shortcuts import HttpResponseRedirect
-from django.urls import reverse
-from student_management_app.EmailBackEnd import EmailBackEnd
-from rest_framework.decorators import api_view
-from rest_framework import status 
-from rest_framework.response import Response
 
-
-import requests
-
-from .serializers import *
-from .models import *
-from django.http import JsonResponse
-
-
+from django.views.decorators.http import require_POST
 
 def showloginpage(request):
     return render(request,"main_login.html")
-
 
 def doLogin(request):
     if request.method != 'POST':
@@ -39,21 +27,14 @@ def doLogin(request):
         else:
             messages.error(request,"Invalid Login Credentials")
             return HttpResponseRedirect("/")
-        
+
 def getuserdetails(request):
     if request.user!=None:
         return HttpResponse("User : "+request.user.email + " usertype : " + request.user.user_type)
     else:
         return HttpResponse("Please Login First")
-    
+
 @require_POST
 def logout_user(request):
     logout(request)
     return HttpResponseRedirect("/")
-
-
-
-
-            
-    
-    
