@@ -1,3 +1,4 @@
+import os
 import re
 from pathlib import Path
 
@@ -6,7 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "var" / "screenshots"
 OUT.mkdir(parents=True, exist_ok=True)
-BASE = "http://127.0.0.1:8000"
+BASE = os.environ.get("RNS_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)

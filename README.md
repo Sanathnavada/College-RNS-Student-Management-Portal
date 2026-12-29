@@ -145,3 +145,22 @@ python scripts/check_live_site.py https://collegemanagement.onrender.com
 ```
 
 The live checker verifies assets and submits an intentionally nonexistent account through the real HTTPS/CSRF login flow. It fails on a server/database error even when the homepage returns 200. It does not create records or use real credentials; it is a smoke test, not a substitute for authenticated role workflows. Request exceptions are sent to the hosting logs with DEBUG disabled, so failed requests can be diagnosed without exposing tracebacks in the browser.
+
+
+## Hosted browser verification and temporary Neon bootstrap
+
+Set `RNS_BASE_URL` to a deployment URL to reuse `scripts/check_ui.py` and `scripts/check_form_layout.py` against HTTPS instead of localhost. They exercise the three role layouts and compact forms; their screenshots stay under ignored `var/screenshots`.
+
+```bash
+python scripts/check_hosted_workflows.py https://collegemanagement.onrender.com --exercise-demo
+```
+
+Run this write-enabled browser checker only against an authorized synthetic demo. It creates uniquely tagged accounts/academic records, checks imports, result editing, schedules, password/session updates, leave decisions and feedback replies, and removes its owned records. Real user data and production credentials are not inputs to this script.
+
+The December 2026 bootstrap used Neon's documented unattended **temporary claimable project**, because the connected account's API tools were not exposed in the session. It is not yet a permanent account-owned Free-plan database. Project metadata and the exact expiry are in `docs/deployment_status.md`; private provisioning state is under ignored `var/neon_claimable`, never in Git or the container image.
+
+```bash
+python scripts/neon_claimable.py status
+```
+
+When the owner is present and ready, `python scripts/neon_claimable.py claim` creates a short-lived ownership-transfer link. Do not start that transfer unattended: accepting it rotates the database credentials, so Render's DATABASE_URL must be refreshed from the claimed account. Claim before the documented expiry to retain the data. No paid plan is required for this bootstrap.

@@ -381,3 +381,9 @@ class DeploymentConfigurationTests(SimpleTestCase):
         self.assertFalse(config.DEBUG)
         self.assertFalse(config.DEMO_MODE)
         self.assertIn("college.example.com", config.ALLOWED_HOSTS)
+
+    def test_neon_pooler_disables_transaction_incompatible_cursors(self):
+        config = self.load_configuration(
+            DATABASE_URL="postgresql://audit:unused@ep-demo-pooler.c-6.ap-southeast-1.aws.neon.tech/existing"
+        )
+        self.assertTrue(config.DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"])
