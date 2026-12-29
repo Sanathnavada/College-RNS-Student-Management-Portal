@@ -7,8 +7,7 @@ Implemented on 29 December 2026, from baseline `5d4cecd`, on `refactor/repositor
 ```text
 README.md                 setup, demo credentials and walkthrough
 manage.py                 single Django entry point
-requirements.txt          Django and openpyxl runtime
-requirements-dev.txt      optional browser verification and lint tools
+requirements.txt          unified application, browser-check and lint dependencies
 setup_demo.ps1 / .sh      one-command setup and start
 config/                   one settings file, project URLs, ASGI/WSGI
 portal/
@@ -59,7 +58,7 @@ To roll code back, revert the relevant checkpoint with normal Git history. Do no
 | `HodViews.py`, `StaffViews.py`, `StudentViews.py`, root views | Six feature modules with explicit role checks; duplicated shadowed definitions removed |
 | Role-specific forms/layouts, duplicate GET/filter screens | Shared forms/templates, one profile view, combined filtered resource lists; superseded templates removed after a reference-closure audit |
 | `EditResultView`, empty `EditResultViewClass.py`, comment-only `trial_api.py` | Removed unreachable/superseded experiments; none was an attendance/notification dependency |
-| `serializers.py`, DRF, pandas/numpy and historical deployment packages | Native forms/JSON and openpyxl replace their actual consumers; only Django/openpyxl remain runtime requirements |
+| `serializers.py`, DRF, pandas/numpy and historical deployment packages | Native forms/JSON and openpyxl replace their actual consumers; Django/openpyxl provide the runtime; Playwright and Ruff share the same requirements file for verification |
 | Root collected `static/`, app theme demos and unused plugins | Duplicate/generated files and unreferenced assets removed; original Django admin static is supplied by installed Django |
 | Low-resolution logo/campus images | Replaced previously by sourced higher-resolution originals; unused thumbnails removed |
 | Root pass/layout notes and duplicate setup helpers | Durable details transferred into README, this document and asset sources; obsolete commands removed |
@@ -220,3 +219,7 @@ Validation includes 31 Django regression tests; migration-source/data/schema/ide
 The fresh verifier uses its own environment, database and source copy. The existing-data verifier uses the original recovery fingerprints. Test workflows create their own test database, so manual/import/results/leave/reply round trips do not alter the local demo's academic records. The UI verifier deliberately cancels deletion. Complete Chrome workflows were also verified against a disposable database copy: manual student creation, student/faculty imports, marks import/edit with student visibility, leave approval, and feedback modal/AJAX reply. No JavaScript errors occurred, and the original database fingerprint remained unchanged.
 
 Remaining scope is deliberate: incomplete attendance/notification workflows, production configuration and dependency upgrades, email password reset, and academic-year-aware grade history. No claim is made that those features were completed by reorganizing their files.
+
+## Follow-up local cleanup
+
+At the user's request, dependency declarations are unified into `requirements.txt`; the development-only file is removed. Setup now uses uv from PATH instead of creating a second `.bootstrap` environment. The active `.venv` and its `.python` runtime remain required. `scripts/clean_empty_dirs.py` removes empty project directories recursively while excluding live environments, Git/runtime data, and links. Local obsolete environments and generated caches are removed separately after verifying no process uses them. The original database and recovery data remain intact.

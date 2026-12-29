@@ -9,20 +9,8 @@ function Run-Checked {
 if ($Port -lt 1 -or $Port -gt 65535) { throw 'Port must be between 1 and 65535.' }
 $demoPython = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 $uvTool = Get-Command uv -ErrorAction SilentlyContinue
-if ($uvTool) { $uvExecutable = $uvTool.Source }
-else {
-    $uvExecutable = Join-Path $PSScriptRoot '.bootstrap\Scripts\uv.exe'
-    if (-not (Test-Path -LiteralPath $uvExecutable)) {
-        $bootstrapPython = Get-Command python -ErrorAction SilentlyContinue
-        if ($bootstrapPython) { Run-Checked $bootstrapPython.Source @('-m', 'venv', '.bootstrap') }
-        else {
-            $pythonLauncher = Get-Command py -ErrorAction SilentlyContinue
-            if (-not $pythonLauncher) { throw 'Install Python 3.9+ (python.org), then re-run setup_demo.ps1.' }
-            Run-Checked $pythonLauncher.Source @('-3', '-m', 'venv', '.bootstrap')
-        }
-        Run-Checked (Join-Path $PSScriptRoot '.bootstrap\Scripts\python.exe') @('-m', 'pip', 'install', 'uv==0.14.0')
-    }
-}
+if (-not $uvTool) { throw 'Install uv and add it to PATH, then re-run setup_demo.ps1.' }
+$uvExecutable = $uvTool.Source
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $PSScriptRoot '.python'
 if (-not (Test-Path -LiteralPath $demoPython)) { Run-Checked $uvExecutable @('venv', '--python', '3.11', '.venv') }
 Run-Checked $demoPython @('-c', 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv for this legacy app"')

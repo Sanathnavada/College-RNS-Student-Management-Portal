@@ -16,7 +16,7 @@ macOS/Linux:
 bash setup_demo.sh
 ```
 
-Open **http://127.0.0.1:8000/**. The script prepares Python 3.11, installs the two runtime dependencies, applies the full migration history, populates synthetic demo records, generates sample import workbooks, and starts the local server. Internet access and Python 3.9+ are needed to bootstrap uv if it is not installed; uv obtains Python 3.11 when needed. An existing `.venv` must use Python 3.11.
+Open **http://127.0.0.1:8000/**. The script prepares Python 3.11, installs the unified application and verification dependencies, applies the full migration history, populates synthetic demo records, generates sample import workbooks, and starts the local server. Install `uv` and ensure it is on PATH before running setup. Setup uses uv to obtain Python 3.11 when needed; there is no separate bootstrap environment. Internet access is needed for the first install. An existing `.venv` must use Python 3.11.
 
 | Role | Email | Initial password |
 | --- | --- | --- |
@@ -57,19 +57,19 @@ After setup, use the environment's Python for Django commands. To restart on Win
 
 The default SQLite database is `var/db.local.sqlite3`. During the first transition from the older root database, stop the old server and run setup: it takes a consistent SQLite copy and retains the original untouched. Subsequent runs use `var`. Ambiguous copies are rejected rather than overwritten. Set `RNS_DEMO_DATABASE` to explicitly select another database; relative paths are relative to the repository. No reset or fake migration is performed. Existing sessions may need one new sign-in after the backend package rename.
 
-Generated data, media, logs, collected assets, and verification screenshots belong under ignored `var/`. `.venv`, bootstrap runtimes, and environment files are also ignored. The original numbered migrations and their existing database app label are deliberately preserved.
+Generated data, media, logs, collected assets, and verification screenshots belong under ignored `var/`. `.venv`, the managed `.python` runtime, and environment files are also ignored. The original numbered migrations and their existing database app label are deliberately preserved.
 
 ## Development and verification
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 .\.venv\Scripts\python.exe manage.py check
 .\.venv\Scripts\python.exe manage.py test portal.tests
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\ruff.exe check portal config scripts manage.py
 ```
 
-If the uv-created environment has no pip, use `uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt` (or `.bootstrap/Scripts/uv.exe` on Windows). On macOS/Linux the interpreter is `.venv/bin/python`.
+One `requirements.txt` contains the application, browser-check and lint dependencies. On macOS/Linux the interpreter is `.venv/bin/python`. Playwright uses installed Chrome for the browser checks; setup does not download a separate browser.
 
 With the local server running and Chrome installed:
 
@@ -87,3 +87,12 @@ Windows setup and browser checks are verified. The Bash setup has syntax validat
 `config/` wires Django. `portal/` is the single application, with six feature view modules, shared forms/models, two focused service modules, namespaced templates/assets, tests, migrations, and the seed command. `scripts/` contains setup and verification helpers. See [architecture and cleanup ledger](docs/architecture.md), the [approved implementation plan](docs/implementation_plan.md), and [asset sources/licenses](docs/asset_sources.md).
 
 Attendance and notifications remain preserved, incomplete work; they are not exposed as finished features. Password-reset email, production deployment, framework/dependency upgrades, and an academic-year-aware grade history are separate work. This configuration enables debug/demo mode and is intended for local review. Raw CIE scores currently allow 0–50, final scores 0–100, and attendance 0–100%; these settings do not define weighted grades or recompute historical results.
+
+## Remove empty directories
+
+```powershell
+.\.venv\Scripts\python.exe scripts/clean_empty_dirs.py --dry-run
+.\.venv\Scripts\python.exe scripts/clean_empty_dirs.py
+```
+
+The script walks project directories from the bottom up and removes only empty directories, including parents left empty by removing their children. It never follows symlinks/junctions or enters Git, environments, IDE settings, dependency folders, or `var/`. Python package marker files count as content. The current `.venv/` depends on the managed Python under `.python/`; keep both. Old `env/`, `.bootstrap/` and caches are disposable once no process uses them.

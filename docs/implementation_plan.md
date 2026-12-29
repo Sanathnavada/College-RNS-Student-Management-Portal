@@ -2,6 +2,8 @@
 
 Status: approved and implemented in staged local commits. Final structure and verification: [architecture.md](architecture.md).
 Date: 29 December 2026.
+
+Follow-up decision: the user subsequently requested one unified `requirements.txt` and removal of the separate bootstrap environment. The dependency list and setup now follow that decision; setup requires uv on PATH. See README and architecture.md.
 Baseline: commit `5d4cecd`, following the completed portal fixes, UI refresh, demo setup and generated-file cleanup. The baseline has 26 passing Django tests.
 
 ## 1. Scope and fixed decisions
@@ -35,7 +37,6 @@ repository/
   README.md
   manage.py
   requirements.txt
-  requirements-dev.txt
   setup_demo.ps1
   setup_demo.sh
   config/
@@ -300,7 +301,7 @@ Dependency: consumer audit and the associated code replacements are complete.
 
 Tasks:
 
-- Make `requirements.txt` the supported runtime source of truth. Put optional browser/dev tools in `requirements-dev.txt` only when those tools are actually retained.
+- Make `requirements.txt` the supported runtime source of truth. Keep the retained browser/dev tools in the same requirements file, following the user's simplification request.
 - Consider replacing pandas-based simple row processing and sample generation with openpyxl, removing numpy/pandas only after equivalence checks. This is a targeted implementation choice, not an unconditional deletion.
 - Remove DRF only if all remaining live and retained consumers have been eliminated or replaced with equivalent Django behavior. If a real JSON consumer remains, retain its contract/dependency and document why.
 - Audit historical Heroku/database/deployment packages and `runtime.txt`; retire only configuration with no supported consumer. Keep a clear Python 3.11 requirement in setup/documentation.

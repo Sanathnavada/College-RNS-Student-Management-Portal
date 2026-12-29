@@ -33,11 +33,7 @@ try:
     environment = os.environ.copy()
     environment.pop("RNS_DEMO_DATABASE", None)
     environment["PATH"] = (
-        str(SOURCE / ".bootstrap/Scripts")
-        + os.pathsep
-        + str(Path(sys._base_executable).parent)
-        + os.pathsep
-        + environment["PATH"]
+        str(Path(sys._base_executable).parent) + os.pathsep + environment["PATH"]
     )
     for run in range(2):
         result = subprocess.run(

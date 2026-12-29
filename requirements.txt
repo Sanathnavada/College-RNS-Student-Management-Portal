@@ -1,3 +1,5 @@
-# Supported local/demo runtime: Python 3.11. Framework upgrade is separate.
+# Unified application and verification dependencies. Python 3.11.
 Django==4.1.5
 openpyxl==3.1.5
+playwright==1.66.1
+ruff==0.17.8

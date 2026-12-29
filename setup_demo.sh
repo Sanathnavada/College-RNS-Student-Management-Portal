@@ -11,15 +11,8 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 if [[ ! "$port" =~ ^[0-9]+$ ]] || ((port < 1 || port > 65535)); then echo 'Invalid port' >&2; exit 1; fi
-if command -v uv >/dev/null 2>&1; then uv_tool="$(command -v uv)";
-else
-  uv_tool="$PWD/.bootstrap/bin/uv"
-  if [ ! -x "$uv_tool" ]; then
-    command -v python3 >/dev/null 2>&1 || { echo 'Install Python 3.9+ and re-run this script.' >&2; exit 1; }
-    python3 -m venv .bootstrap
-    .bootstrap/bin/python -m pip install uv==0.14.0
-  fi
-fi
+command -v uv >/dev/null 2>&1 || { echo 'Install uv and add it to PATH, then re-run setup_demo.sh.' >&2; exit 1; }
+uv_tool="$(command -v uv)"
 export UV_PYTHON_INSTALL_DIR="$PWD/.python"
 if [ ! -x .venv/bin/python ]; then "$uv_tool" venv --python 3.11 .venv; fi
 .venv/bin/python -c 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv for this legacy app"'
