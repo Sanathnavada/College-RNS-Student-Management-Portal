@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import resolve, reverse
 
 from ..forms import ScoreForm
@@ -260,3 +260,124 @@ class WorkflowTests(PortalTestCase):
             "notifications/notification_template.html",
         ):
             self.assertTrue((root / "portal/templates/portal" / name).is_file())
+
+
+class DeploymentConfigurationTests(SimpleTestCase):
+    def load_configuration(self, **values):
+        import os
+        import types
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from django.conf import settings
+
+        path = Path(settings.BASE_DIR) / "config/settings.py"
+        keys = {
+            "RNS_ENV",
+            "DATABASE_URL",
+            "RNS_DEMO_DATABASE",
+            "RENDER",
+            "RENDER_EXTERNAL_HOSTNAME",
+            "SECRET_KEY",
+            "RNS_SECRET_KEY",
+            "DJANGO_ALLOWED_HOSTS",
+        }
+        environment = {
+            key: value for key, value in os.environ.items() if key not in keys
+        }
+        module = types.ModuleType("isolated_deployment_settings")
+        module.__file__ = str(path)
+        with patch.dict(os.environ, {**environment, **values}, clear=True):
+            exec(
+                compile(path.read_text(encoding="utf-8"), str(path), "exec"),
+                module.__dict__,
+            )
+        return module
+
+    def test_local_database_and_demo_defaults_remain_available(self):
+        config = self.load_configuration()
+        self.assertTrue(config.DEBUG)
+        self.assertTrue(config.DEMO_MODE)
+        self.assertEqual(
+            config.DATABASES["default"]["ENGINE"], "django.db.backends.sqlite3"
+        )
+
+    def test_render_preserves_postgres_url_and_accepts_external_host(self):
+        config = self.load_configuration(
+            RENDER="true",
+            RENDER_EXTERNAL_HOSTNAME="college.example.com",
+            SECRET_KEY="test-only-key",
+            DATABASE_URL="postgresql://audit:unused@localhost/existing?sslmode=require",
+        )
+        self.assertFalse(config.DEBUG)
+        self.assertFalse(config.DEMO_MODE)
+        self.assertIn("college.example.com", config.ALLOWED_HOSTS)
+        self.assertNotIn("*", config.ALLOWED_HOSTS)
+        self.assertEqual(config.CSRF_TRUSTED_ORIGINS, ["https://college.example.com"])
+        self.assertEqual(
+            config.SECURE_PROXY_SSL_HEADER, ("HTTP_X_FORWARDED_PROTO", "https")
+        )
+        self.assertTrue(config.SESSION_COOKIE_SECURE and config.CSRF_COOKIE_SECURE)
+        database = config.DATABASES["default"]
+        self.assertEqual(database["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(database["NAME"], "existing")
+        self.assertEqual(database["OPTIONS"]["sslmode"], "require")
+        from django.db.backends.postgresql.base import Database
+
+        self.assertTrue(hasattr(Database, "connect"))
+
+    def test_mysql_backend_remains_loadable_without_connecting(self):
+        config = self.load_configuration(
+            DATABASE_URL="mysql://audit:unused@localhost/existing"
+        )
+        self.assertEqual(
+            config.DATABASES["default"]["ENGINE"], "django.db.backends.mysql"
+        )
+        from django.db.backends.mysql.base import Database
+
+        self.assertTrue(hasattr(Database, "connect"))
+        self.assertFalse(config.DEMO_MODE)
+
+    def test_render_refuses_shared_demo_secret(self):
+        from django.core.exceptions import ImproperlyConfigured
+
+        with self.assertRaisesMessage(ImproperlyConfigured, "SECRET_KEY"):
+            self.load_configuration(
+                RENDER="true",
+                DATABASE_URL="postgresql://audit:unused@localhost/existing",
+            )
+
+    def test_render_refuses_silent_sqlite_fallback(self):
+        from django.core.exceptions import ImproperlyConfigured
+
+        with self.assertRaisesMessage(ImproperlyConfigured, "DATABASE_URL"):
+            self.load_configuration(RENDER="true", SECRET_KEY="test-only-key")
+
+    def test_explicit_local_database_overrides_ambient_hosted_url(self):
+        config = self.load_configuration(
+            DATABASE_URL="postgresql://audit:unused@localhost/existing",
+            RNS_DEMO_DATABASE="explicit.sqlite3",
+        )
+        self.assertEqual(
+            config.DATABASES["default"]["ENGINE"], "django.db.backends.sqlite3"
+        )
+        self.assertTrue(config.DEMO_MODE)
+
+    @override_settings(DEBUG=False, WHITENOISE_USE_FINDERS=True)
+    def test_static_css_is_served_without_development_server(self):
+        response = self.client.get("/static/portal/css/portal.css")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/css", response["Content-Type"])
+        self.assertIn(b"@font-face", b"".join(response.streaming_content))
+
+    def test_container_production_uses_hosted_configuration(self):
+        config = self.load_configuration(
+            RNS_ENV="production",
+            SECRET_KEY="test-only-key",
+            DATABASE_URL="postgresql://audit:unused@localhost/existing",
+            DJANGO_ALLOWED_HOSTS="college.example.com",
+        )
+        self.assertTrue(config.HOSTED)
+        self.assertFalse(config.DEBUG)
+        self.assertFalse(config.DEMO_MODE)
+        self.assertIn("college.example.com", config.ALLOWED_HOSTS)

@@ -31,7 +31,14 @@ try:
             ignore=shutil.ignore_patterns("__pycache__"),
         )
     environment = os.environ.copy()
-    environment.pop("RNS_DEMO_DATABASE", None)
+    for key in (
+        "RNS_ENV",
+        "RNS_DEMO_DATABASE",
+        "DATABASE_URL",
+        "RENDER",
+        "RENDER_EXTERNAL_HOSTNAME",
+    ):
+        environment.pop(key, None)
     environment["PATH"] = (
         str(Path(sys._base_executable).parent) + os.pathsep + environment["PATH"]
     )

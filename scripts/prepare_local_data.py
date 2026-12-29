@@ -9,6 +9,10 @@ from pathlib import Path
 
 
 def prepare(root):
+    if os.environ.get("DATABASE_URL") and not os.environ.get("RNS_DEMO_DATABASE"):
+        raise SystemExit(
+            "Local demo setup refuses DATABASE_URL. Unset it or explicitly select a local RNS_DEMO_DATABASE."
+        )
     root = Path(root).resolve()
     runtime = root / "var"
     runtime.mkdir(exist_ok=True)

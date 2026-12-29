@@ -16,6 +16,7 @@ from ..models import (
 )
 
 
+@override_settings(DEMO_MODE=True)
 class DemoInitializationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -250,3 +251,21 @@ class DatabasePreparationTests(TestCase):
                 self.assertEqual(prepare(root), target)
                 self.assertTrue(target.parent.is_dir())
                 self.assertFalse((root / "var/db.local.sqlite3").exists())
+
+    def test_local_setup_does_not_migrate_an_ambient_hosted_database(self):
+        import os
+        from unittest.mock import patch
+
+        from scripts.prepare_local_data import prepare
+
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgresql://audit:unused@localhost/existing",
+                "RNS_DEMO_DATABASE": "",
+            },
+        ):
+            with self.assertRaisesMessage(
+                SystemExit, "Local demo setup refuses DATABASE_URL"
+            ):
+                prepare(".")

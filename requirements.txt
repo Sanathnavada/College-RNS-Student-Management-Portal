@@ -6,3 +6,9 @@ ruff==0.17.8
 
 # Render uses Gunicorn; Windows local development uses manage.py runserver.
 gunicorn==27.0.1; sys_platform != "win32"
+
+# Restore hosted database selection, both historical drivers, and static serving.
+dj-database-url==2.0.0
+psycopg2-binary==2.9.11
+PyMySQL[rsa]==1.1.2
+whitenoise==6.4.0
